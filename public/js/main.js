@@ -3,11 +3,15 @@ import { Roofs } from './roofs.js';
 import { Play } from './play.js';
 import { Press } from './press.js';
 import { Rig } from './camera.js';
+import { Spots } from './spots.js';
+import { Tuner } from '../radio/tuner.js';
+import { StreetSound } from '../radio/street.js';
 import { Square, plant } from './square.js';
 import * as THREE from 'three';
 import { Env, U } from './env.js';
 import { buildCity, INSIDE, cull } from './city.js';
 import { Person, Crowd, loadPeople } from './people.js';
+import { makeHero } from './walker/walker.js';
 import { skin, loadSkin } from './skin.js';
 import { picture } from './post.js';
 import { Air } from './air.js';
@@ -61,7 +65,7 @@ const T = ru
       night: 'Ночь',
       dusk: 'Сумерки',
       toStop: 'К трамваю',
-      music: 'Музыка',
+      music: 'Радио',
       notes: 'Справка',
       src: 'Данные',
       broom: 'Метла',
@@ -123,7 +127,7 @@ const T = ru
       night: 'Night',
       dusk: 'Dusk',
       toStop: 'To the tram',
-      music: 'Music',
+      music: 'Radio',
       notes: 'Notes',
       src: 'Data',
       broom: 'Broom',
@@ -269,7 +273,8 @@ async function boot() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  let fov = 52,
+  let stale = false,
+    fov = 52,
     ratio = Math.min(devicePixelRatio, low ? 1.25 : 1.75);
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(58, 1, 0.2, 5200);
@@ -329,7 +334,7 @@ async function boot() {
     ),
     quest = new Quest(scene, G, lm, ru, venue);
   const traffic = new Traffic(scene, w, G, low ? 7 : 18, (x, z) => Math.hypot(x - dx / 10, z - dz / 10) < 9);
-  const me = new Person(scene),
+  const me = await makeHero(scene, (x, z) => floorNear(x, z)),
     SD = 5.6,
     SS = 6.4,
     F0 = venue.f,
@@ -479,7 +484,7 @@ async function boot() {
       if (!skin.plain && e.code === 'KeyQ') cast();
       const d = /^Digit([123])$/.exec(e.code);
       if (d) pick(d[1] - 1);
-      if (e.code === 'KeyN' && !skin.plain) music();
+      if (e.code === 'KeyN') tuner.next();
       if (e.code === 'KeyX') note();
       if (e.code === 'KeyM') map.toggle();
     }
@@ -650,12 +655,82 @@ async function boot() {
     env.set(mode);
     $('time').textContent = T[mode];
   };
-  const music = () => $('radio').setAttribute('aria-pressed', radio.toggle());
+  // the radio with its stations, and the sounds of the city around the player; foreign players do not run inside claude.ai
+  let street1 = null,
+    bell = 0;
+  const tuner = new Tuner({
+    base: 'radio/',
+    lang: ru ? 'ru' : 'en',
+    world: skin.name,
+    youtube: !/claude|anthropic/.test(location.hostname),
+    audio: () =>
+      radio.ctx && {
+        ctx: radio.ctx,
+        out: (radio.mid ||= (() => {
+          const g = radio.ctx.createGain();
+          g.gain.value = 1.7;
+          g.connect(radio.out);
+          return g;
+        })()),
+      },
+    onchange: (t) => {
+      $('radio').setAttribute('aria-pressed', t.on);
+      street1?.duck(t.on && t.framed());
+    },
+  });
+  const spots = new Spots(ru),
+    music = () => tuner.open(),
+    sounds = () => {
+      radio.start();
+      tuner.begin();
+      street1 = new StreetSound({ ctx: radio.ctx, out: radio.mid || radio.out, base: 'radio/', world: skin.name });
+    };
+  const hear = (dt) => {
+    if (!street1 || document.hidden) return;
+    const v = Math.hypot(vel.x, vel.z);
+    let c = 0;
+    for (const t of G.tables || []) {
+      const d = Math.hypot(t[0] - pos.x, t[2] - pos.z);
+      if (d < 16) c = Math.max(c, 1 - d / 16);
+    }
+    const h = Math.max(0, 1 - Math.max(0, pos.y - 2) / 40);
+    street1.update(dt, {
+      x: pos.x,
+      y: pos.y,
+      z: pos.z,
+      yaw,
+      night: mode === 'night',
+      moving: v > 0.6 && !flying && !ride && ground && !play.rest,
+      running: v > 3.5,
+      surface: pos.y > 2 ? 'Roof' : room ? 'Tile' : 'Stone',
+      zones: {
+        cafe: c * 0.7 * h,
+        market: Math.max(0, 1 - Math.hypot(pos.x + 185, pos.z + 325) / 60) * 0.45 * h,
+        sea: Math.max(0, Math.min(0.7, (-215 - pos.x) / 250)),
+      },
+    });
+    if ((bell -= dt) < 0 && !ride) {
+      const t = trams.cars.find((q) => !q.hide && Math.hypot(q.x - pos.x, q.z - pos.z) < 45);
+      bell = 0.5;
+      if (t) {
+        bell = 24;
+        street1.at('tramPass', t.x, 1.5, t.z, 0.8).then((s) => {
+          if (!s) return;
+          const k = setInterval(() => s.move(t.x, 1.5, t.z), 100);
+          setTimeout(() => clearInterval(k), 17000);
+        });
+      }
+    }
+  };
   T.day = ru ? 'День' : 'Day';
   $('time').textContent = T[mode];
   $('time').onclick = cycle;
   $('radio').onclick = music;
   $('act').onclick = () => act();
+  if (touch) {
+    $('credits').prepend($('lang'));
+    $('radio').classList.add('ic');
+  }
   {
     const b = $('way');
     b.hidden = !touch;
@@ -1439,6 +1514,13 @@ async function boot() {
     if (r?.deck && pos.y < r.top - 1.1) r = r.below;
     return r && pos.y > r.top - 1.1 ? r.top : G.ground(pos.x, pos.z, pos.y) + (G.at(pos.x, pos.z) === 1 ? 0 : 0.2);
   };
+  // ground under any point near the player, asked by the feet of the new hero
+  function floorNear(x, z) {
+    let r = G.roof(x, z);
+    if (r?.deck && pos.y < r.top - 1.1) r = r.below;
+    return r && pos.y > r.top - 1.1 ? r.top : G.ground(x, z, pos.y) + (G.at(x, z) === 1 ? 0 : 0.2);
+  }
+  const RUN = me.own ? 5 : 6.6; // default running speed, m/s
   const mount1 = () => {
     flying = hero.fly = false;
     $('broomT').textContent = T.broom;
@@ -1514,16 +1596,17 @@ async function boot() {
                   ? 4
                   : play.run
                     ? 12.5
-                    : 6.6
-                : 2.1 * Math.max(0.5, m)
+                    : RUN
+                : (me.own ? 1.6 : 2.1) * Math.max(0.5, m)
           : 0;
     // yaw is where the camera sits; walking forward goes away from it
     const s = Math.sin(yaw),
       c = Math.cos(yaw),
       n = Math.hypot(mx, mz) || 1;
     f.set(((mz * s + mx * c) / n) * sp, 0, ((mz * c - mx * s) / n) * sp);
-    vel.lerp(f, 1 - Math.exp(-dt * (flying ? 2.2 : ground ? 10 : 2)));
-    if (sp) {
+    if (me.own && !flying && !ride && ground) me.steer(dt, vel, f, true);
+    else vel.lerp(f, 1 - Math.exp(-dt * (flying ? 2.2 : ground ? 10 : 2)));
+    if (sp && !(me.own && !flying && !ride && ground)) {
       const a = Math.atan2(f.x, f.z),
         d = a - me.m.rotation.y;
       me.m.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 11));
@@ -1544,7 +1627,7 @@ async function boot() {
       aboard();
       me.m.position.copy(pos);
       me.m.rotation.z = 0;
-      me.pose(dt, out ? 0 : vel.length(), false);
+      me.pose(dt, out ? 0 : vel.length(), false, false, true);
       hero.update(dt, true, true, true);
       magic.update(dt, hero);
       wonder.update(dt, room);
@@ -1653,6 +1736,7 @@ async function boot() {
         }
       } else pos.y += (gy - pos.y) * Math.min(1, dt * 16);
     }
+    me.flat = room || onRoof || flying;
     me.m.position.copy(pos);
     me.pose(dt, flying ? 0 : Math.hypot(vel.x, vel.z), !flying && !ground);
     if (flying) flightPose(dt);
@@ -1662,7 +1746,7 @@ async function boot() {
       turn = a;
       lean +=
         (Math.max(-1, Math.min(1, -d * 0.06)) * Math.min(1, vel.length() / 6) * 0.16 - lean) * Math.min(1, dt * 7);
-      me.m.rotation.z = lean;
+      if (!me.own) me.m.rotation.z = lean;
     }
     hero.update(dt, true, room);
     magic.update(dt, hero);
@@ -1893,8 +1977,14 @@ async function boot() {
     step(dt);
     camera(dt);
     press.lens(dt);
+    hear(dt);
+    spots.update(pos, !document.body.classList.contains('play') || flying || ride || room);
     grade.uniforms.t.value = (now % 997) / 997;
-    comp.render();
+    if (stale) {
+      stale = false;
+      size();
+    }
+    /* resizing clears the canvas, so only right before drawing */ comp.render();
     if (pend && (snap -= dt) < 0) {
       quest.shot(pend.p.id, cv);
       pend = null;
@@ -1942,20 +2032,20 @@ async function boot() {
               ratio = trial.ratio;
               if (trial.ao) view.ao = true;
               floor = ratio;
-              size();
+              stale = true;
             }
             trial = null;
           } else if (fps < 34 && ratio > Math.max(floor, 0.72)) {
             trial = { fps, ratio, ao: view.ao };
             if (view.ao && ratio < 1.3) view.ao = false;
             ratio = Math.max(0.72, ratio * 0.82);
-            size();
+            stale = true;
             easy = 0;
           } else if (fps > 52 && ratio < top - 0.01) {
             if (++easy > 3) {
               easy = 0;
               ratio = Math.min(top, ratio * 1.12);
-              size();
+              stale = true;
             }
           } else {
             if (fps < 44 && easy < 0) top = ratio;
@@ -1984,10 +2074,7 @@ async function boot() {
     yaw = START;
     document.body.classList.add('play');
     $('go').blur();
-    if (!skin.plain) {
-      radio.start();
-      $('radio').setAttribute('aria-pressed', true);
-    }
+    sounds();
     setTimeout(where, 700);
     if (!skin.dark) return;
     if (JUMP?.lit?.length) return;

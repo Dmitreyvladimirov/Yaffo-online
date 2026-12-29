@@ -1,12 +1,14 @@
 // Seven houses around the crossing of Jerusalem Boulevard, rebuilt after street photographs of 2018 (KartaView contributors,
 // CC BY-SA 4.0). Floors, openings, balconies, shutters, colours and shop fronts follow the pictures; outline and height are the city's.
 // Unlike the ordinary houses these have real openings: the wall is cut, glass and shutters stand behind it.
+import { stone } from './stone.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std } from './env.js';
 import { SIGHTS, PLACES } from './sights.js';
 import { NOGA, NOGA_PLANS } from './noga.js';
 import { BLVD, HOMES } from './blvd.js';
+import { MID, MIDS } from './mid.js';
 
 export const REAL = {
   ...NOGA,
@@ -18,7 +20,7 @@ export const REAL = {
   1903: { style: 4.8, color: '#d9d4c5', bare: 1 },
   37396: { style: 4.8, color: '#e6dfcb', bare: 1 },
 };
-for (const [id, color] of Object.entries({ ...SIGHTS, ...BLVD })) REAL[id] = { style: 4.8, color, bare: 1 };
+for (const [id, color] of Object.entries({ ...SIGHTS, ...BLVD, ...MID })) REAL[id] = { style: 4.8, color, bare: 1 };
 const IRON = '#3b3a38',
   WHITE = '#ece9e0',
   GREEN = '#1f6a45',
@@ -34,6 +36,7 @@ export class Front {
   constructor(r, G) {
     this.g = [];
     this.gs = [];
+    this.gt = [];
     this.stone = 0;
     this.gl = [];
     this.G = G;
@@ -73,7 +76,7 @@ export class Front {
       a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    (this.stone ? this.gs : this.g).push(g);
+    (this.stone === 2 ? this.gt : this.stone ? this.gs : this.g).push(g);
   }
   put(g, col) {
     this.add(g.applyMatrix4(this.F), col);
@@ -267,7 +270,10 @@ export class Front {
   }
   face(y0, y1, col, o) {
     this.wall(y0, y1, col, o);
+    const st = this.stone;
+    this.stone = 0;
     for (const q of o) this.fill(q);
+    this.stone = st;
   }
   // iron rail around a slab: fine posts with two bands and a row of squares, or plain bars
   rail(x, y, w, d, col = IRON, bars = false) {
@@ -994,14 +1000,13 @@ export function corner(scene, B, G) {
         'vec3 hp=cameraPosition+vFogW; vec3 fn=normalize(cross(dFdx(hp),dFdy(hp))); float st=hv(vec3(hp.x*4.2,hp.y*.28,hp.z*4.2)), bl=hv(hp*vec3(.7,.6,.7)), fi=hv(hp*7.); diffuseColor.rgb*=.8+.16*bl+.12*fi; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.58,.52),smoothstep(.62,.95,st)*.55*smoothstep(.2,.7,bl)); diffuseColor.rgb*=.72+.28*smoothstep(0.,1.6,hp.y+fi*.5); if(diffuseColor.r>2.8*diffuseColor.g&&diffuseColor.r>.13&&hp.z<-340.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.24,.2)*(.75+.5*fi),smoothstep(.0,.05,hv(hp*vec3(.9,1.5,.9)+40.)+.34*hv(hp*6.)+.12*fi-.99)*.9); diffuseColor.rgb*=mix(1.,.5,smoothstep(.4,.8,-fn.y));',
     },
   );
+  const hewn = std(
+    { color: '#ebe0cf', vertexColors: true, roughness: 0.9, side: THREE.DoubleSide },
+    stone('dressed', { key: 'hw', size: 3.1, relief: 0.8, contrast: 0.85 }),
+  );
   const rock = std(
     { vertexColors: true, roughness: 0.92, side: THREE.DoubleSide },
-    {
-      key: 'realrock2',
-      fHead: N,
-      color: `vec3 hp=cameraPosition+vFogW; vec3 fn=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz); if(!gl_FrontFacing) fn=-fn; float v=hp.y/.36, ro=floor(v); vec2 dr=normalize(vec2(-fn.z,fn.x)+vec2(1e-5,0.)); if(dr.x+dr.y<0.) dr=-dr; float u=dot(hp.xz,dr)/.72+mod(ro,2.)*.5+.23*fract(sin(ro*7.3)*91.7), co=floor(u); float fl=step(.75,abs(fn.y));
-    float far=smoothstep(60.,16.,length(vFogW)); vec2 j=vec2(fract(u),fract(v)); float e=min(min(j.x,1.-j.x)*2.,min(j.y,1.-j.y)); float jo=(1.-smoothstep(.02,.07,e))*(1.-fl)*far; float b=fract(sin(co*12.98+ro*78.2)*4375.5); float bl=hv(hp*vec3(.6,.5,.6)), fi=hv(hp*8.), st=hv(vec3(hp.x*3.,hp.y*.25,hp.z*3.)); diffuseColor.rgb*=(.8+.26*b*(1.-fl))*(.82+.2*bl+.14*fi); diffuseColor.rgb*=mix(vec3(1.),vec3(1.05,.97,.88),step(.7,b)); diffuseColor.rgb*=1.-.42*jo; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.52,.47),smoothstep(.6,.95,st)*.6*smoothstep(.2,.7,bl)); diffuseColor.rgb*=.72+.28*smoothstep(0.,1.4,hp.y+fi*.5); diffuseColor.rgb*=mix(1.,.55,smoothstep(.4,.8,-fn.y));`,
-    },
+    stone('rough', { size: 2.7, relief: 0.75, contrast: 0.72, deep: 0.035 }),
   );
   // glass: at night about half of the rooms are lit; a curtain, a lamp, a shelf are hinted at behind it
   const glass = std(
@@ -1020,13 +1025,18 @@ export function corner(scene, B, G) {
   );
   const list = [],
     gs = [];
-  const all = { ...PLANS, ...PLACES, ...NOGA_PLANS, ...HOMES },
+  const all = { ...PLANS, ...PLACES, ...NOGA_PLANS, ...HOMES, ...MIDS },
     ctx = tileArt(scene);
   for (const id in all) {
     const b = B.find((q) => q[0] === +id);
     if (!b) continue;
     const h = new Front(b[6], G);
     all[id](h, b[4] / 10, ctx);
+    if (h.gt.length) {
+      const q = new THREE.Mesh(mergeGeometries(h.gt), hewn);
+      q.castShadow = q.receiveShadow = true;
+      scene.add(q);
+    }
     if (h.gs.length) {
       const q = new THREE.Mesh(mergeGeometries(h.gs), rock);
       q.castShadow = q.receiveShadow = true;

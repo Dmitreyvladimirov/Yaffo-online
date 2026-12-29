@@ -17,11 +17,13 @@ KNOWN = {
     'public/img/real/stone.webp': 'Poly Haven, CC0',
     'public/img/trees/*.webp': 'own drawings; bark from Poly Haven, CC0',
     'public/img/people/*.webp': 'Microsoft Rocketbox, MIT',
-    'public/music/lamplighter.mp3': 'own piece',
+    'public/img/stone/*.webp': 'Poly Haven, CC0',
+    'public/data/hero/*.webp': 'MakeHuman community assets, CC0, recoloured',
+    'public/data/real/people/*.webp': 'MakeHuman community assets, CC0, recoloured',
     'public/og.jpg': 'screenshot of the game',
     'docs/*.jpg': 'screenshots of the game',
 }
-AERIAL = {'db41fa294e165843de6975eada540f1b2c4c1e5c918689b5e662162648887150', '057aed6f10c122074c6a7e53b2ed1c79ebc6055317e3c1e8d0239d70e150e1a8'}  # sha256 of files that must never return
+AERIAL = {'057aed6f10c122074c6a7e53b2ed1c79ebc6055317e3c1e8d0239d70e150e1a8', 'db41fa294e165843de6975eada540f1b2c4c1e5c918689b5e662162648887150'}  # sha256 of files that must never return
 BINARY = ('.webp', '.png', '.jpg', '.jpeg', '.gif', '.mp3', '.ogg', '.wav', '.mp4', '.glb', '.fbx', '.pdf', '.zip', '.ttf', '.woff2')
 # Russian belongs only in the translations of the game, never in comments, tools or documents
 RULES = {
@@ -32,6 +34,8 @@ RULES = {
     'phone number': r'(?<![\d.])0(?:5\d|[23489]|7\d)-\d{7}(?!\d)',
     'film or book franchise': r'(?i)hogwarts|harry.?potter|gryffindor|slytherin|quidditch|wizarding world|rockstar games',
 }
+# radio and city sounds: each file has to be named in the credits next to it
+credits = ''.join(open(p, encoding='utf-8').read() for p in (f'{root}/public/radio/{n}' for n in ('CREDITS-music.md', 'CREDITS-sounds.md', 'stations.json')) if os.path.exists(p))
 bad, total = [], 0
 for folder, dirs, files in os.walk(root):
     dirs[:] = [x for x in dirs if x not in ('.git', 'node_modules')]
@@ -44,7 +48,9 @@ for folder, dirs, files in os.walk(root):
             bad.append((rel, 'over 25 MiB, the limit of Cloudflare Pages'))
         data = open(full, 'rb').read()
         if rel.lower().endswith(BINARY):
-            if not any(fnmatch(rel, k) for k in KNOWN):
+            name = os.path.basename(rel)   # tracks are named in stations.json by id, sounds by file name
+            radio = rel.startswith('public/radio/') and (f'| {name} |' in credits or f'"{os.path.splitext(name)[0]}"' in credits)
+            if not radio and not any(fnmatch(rel, k) for k in KNOWN):
                 bad.append((rel, 'no licence on record in tools/audit.py'))
             if hashlib.sha256(data).hexdigest() in AERIAL:
                 bad.append((rel, 'the municipal aerial photo'))
@@ -54,7 +60,7 @@ for folder, dirs, files in os.walk(root):
         if rel in ('tools/audit.py',) or rel.startswith('public/vendor/'):
             continue
         text = data.decode('utf-8', 'replace')
-        code = rel.startswith('public/js/')
+        code = rel.startswith(('public/js/', 'public/radio/'))
         for i, line in enumerate(text.splitlines(), 1):
             if re.search('[\u0400-\u04ff]', line) and (not code or re.match(r'\s*(//|/?\*)', line)):
                 bad.append((f'{rel}:{i}', 'Russian outside the translations'))

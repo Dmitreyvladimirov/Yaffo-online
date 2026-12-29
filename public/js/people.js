@@ -353,7 +353,7 @@ export class Crowd {
         x,
         z,
         off: (Math.random() - 0.5) * 1.4,
-        sp: Math.random() < 0.08 ? 3.6 : 1.05 + Math.random() * 0.5,
+        sp: Math.random() < 0.08 && !o.p.calm ? 3.6 : (1.05 + Math.random() * 0.5) * (o.p.pace || 1),
       });
       return;
     }

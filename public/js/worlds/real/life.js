@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, patch, canvasTex, U } from '../../env.js';
-import { inst, rng, KERB } from '../../city.js';
+import { inst, upper, rng, KERB } from '../../city.js';
 import { shop } from './shop.js';
+import { median } from './median.js';
 
 const geo = (g, col) => {
   g = g.index ? g.toNonIndexed() : g;
@@ -50,10 +51,10 @@ const inside = (r, x, z) => {
 function roofs(scene, B, mat, low) {
   // the water heater of nearly every roof in Israel: white tank standing over a tilted dark collector
   const heater = M([
-    cyl(0, 0.75, -0.35, 0.29, 1.15, '#e9e8e2', 0.29, 14),
-    geo(new THREE.SphereGeometry(0.29, 14, 6).scale(1, 0.3, 1).translate(0, 1.9, -0.35), '#dcdad2'),
-    cyl(0, 1.0, -0.35, 0.295, 0.03, '#9aa0a2', 0.295, 14),
-    cyl(0, 1.6, -0.35, 0.295, 0.03, '#9aa0a2', 0.295, 14),
+    cyl(0, 0.75, -0.35, 0.29, 1.15, '#e9e8e2', 0.29, 8),
+    geo(new THREE.SphereGeometry(0.29, 8, 3).scale(1, 0.3, 1).translate(0, 1.9, -0.35), '#dcdad2'),
+    cyl(0, 1.0, -0.35, 0.295, 0.03, '#9aa0a2', 0.295, 8),
+    cyl(0, 1.6, -0.35, 0.295, 0.03, '#9aa0a2', 0.295, 8),
     geo(new THREE.BoxGeometry(1.05, 0.07, 1.9).rotateX(0.62).translate(0, 0.72, 0.75), '#10161f'),
     geo(new THREE.BoxGeometry(1.13, 0.05, 1.98).rotateX(0.62).translate(0, 0.69, 0.74), '#9ea3a5'),
     bar([-0.45, 0, -0.2], [-0.45, 1.2, 0], 0.02, '#7a7e80', 4),
@@ -68,12 +69,12 @@ function roofs(scene, B, mat, low) {
       ],
       0.016,
       '#2a2c2e',
-      6,
+      3,
     ),
   ]);
   const dp = [];
-  for (let i = 0; i <= 5; i++) dp.push(new THREE.Vector2((i / 5) * 0.55, 0.14 * (i / 5) ** 2));
-  const D = new THREE.LatheGeometry(dp, 20).rotateX(1.0);
+  for (let i = 0; i <= 3; i++) dp.push(new THREE.Vector2((i / 3) * 0.55, 0.14 * (i / 3) ** 2));
+  const D = new THREE.LatheGeometry(dp, 11).rotateX(1.0);
   const back = D.clone();
   {
     const ix = back.index.array;
@@ -120,7 +121,7 @@ function roofs(scene, B, mat, low) {
     P = [],
     cond = M([
       box(0, 0.45, 0, 0.85, 0.65, 0.34, '#d8d7d0'),
-      geo(new THREE.CircleGeometry(0.24, 14).translate(-0.12, 0.45, 0.175), '#2f3234'),
+      geo(new THREE.CircleGeometry(0.24, 9).translate(-0.12, 0.45, 0.175), '#2f3234'),
       box(0, 0.07, 0, 0.7, 0.1, 0.3, '#77797b'),
     ]),
     Q = [];
@@ -180,13 +181,18 @@ function roofs(scene, B, mat, low) {
     else if (R() < 0.25) put(P, 1.7, -ry, ['#fff', '#e8e2d0', '#c9d2d4'][(R() * 3) | 0]);
     for (let i = 0; i < n / 2; i++) put(Q, 0.6, -ry + Math.PI * (R() < 0.5));
   }
-  const far = low ? 160 : 320;
-  inst(scene, heater, mat, H, true, far);
-  inst(scene, dish, mat, DS, true, far);
-  inst(scene, mast, mat, A, false, low ? 100 : 200);
-  inst(scene, shed, mat, S, true, far + 120);
-  inst(scene, pergola, mat, P, true, far);
-  inst(scene, cond, mat, Q, true, low ? 90 : 200);
+  const far = low ? 160 : 230;
+  const up = [];
+  for (const [g, l, sh, f] of [
+    [heater, H, true, far],
+    [dish, DS, false, far * 0.7],
+    [mast, A, false, low ? 90 : 160],
+    [shed, S, true, far + 90],
+    [pergola, P, true, far],
+    [cond, Q, false, low ? 70 : 110],
+  ])
+    up.push(...(inst(scene, g, mat, l, sh, f, false, 60) || []));
+  upper(up);
 }
 // round and square road signs and street plates in one picture: cell n of an 8 x 4 sheet
 const PLATES = [];
@@ -653,7 +659,7 @@ export class Life {
       for (let i = 0; i < n; i++) {
         const X = x + dx * i,
           Z = z + dz * i;
-        if (G.at(X, Z) !== 0) continue;
+        if (G.at(X, Z) !== 0 || Math.hypot(X - 115.6, Z + 314.6) < 3.2) continue;
         const k = (R() * kinds.length) | 0;
         sc[k].push([X, KERB, Z, ry + (R() - 0.5) * 0.25, 1, 1, 1]);
         G.circle(X, Z, 0.4);
@@ -661,7 +667,7 @@ export class Life {
       }
     };
     row(105.7, -305.5, -0.08, 0.92, 1.5, 4);
-    row(116.0, -316.0, 0.92, 0.06, 0.15, 4);
+    row(119.3, -316.0, 0.92, 0.06, 0.15, 4);
     const med = w.lamps;
     for (let i = 0; i < med.length; i += 5) {
       const X = med[i][0] / 10 + 1.6,
@@ -872,11 +878,12 @@ export class Life {
       false,
       140,
     );
+    median(scene, w, G, low, met);
     S.build(scene);
     shop(scene, B, G, { box, cyl, bar, tube, geo }, rng(913), met);
     for (const s of [-0.85, 0.85]) G.lamps.push({ x: 116 + s, z: -319.4, y: KERB + 9.66, a: 0, old: false }); // the twin lamp burns like the surveyed ones
   }
-  update(t) {
+  update(t, dt, pos) {
     this.ph.value = t / 46;
   }
 }

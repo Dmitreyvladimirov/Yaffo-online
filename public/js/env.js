@@ -26,7 +26,7 @@ export const U = {
 // how built-up the surroundings are (g) and what stands right on the spot, such as a tree or a parked car (b).
 const LIGHT = `uniform sampler2D uHF; uniform vec4 uHB; uniform float uIndoor; uniform vec3 uShade,uTop,uMid,uLow,uSunC; uniform sampler2D uLM; uniform vec4 uWave, uMP[4]; uniform vec3 uMC[4];
   float lampAt(vec2 w){ vec2 q=(w-uHB.xy)*uHB.zw; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return 0.; vec2 l=texture2D(uLM,q).rg; float out1=uWave.w*(1.-smoothstep(uWave.z-14.,uWave.z,distance(w,uWave.xy))); return min(max(l.r,l.g*(1.-out1)),1.8); }
-  vec3 spellLight(vec3 p,vec3 n){ vec3 s=vec3(0.); for(int i=0;i<4;i++){ vec3 d=uMP[i].xyz-p; float l=length(d), a=max(0.,1.-l/uMP[i].w); s+=uMC[i]*a*a*(.35+.65*max(dot(n,d/max(l,.01)),0.)); } return s; }
+  vec3 spellLight(vec3 p,vec3 n){ vec3 s=vec3(0.); ${skin.plain ? 'return s;' : ''} for(int i=0;i<4;i++){ vec3 d=uMP[i].xyz-p; float l=length(d), a=max(0.,1.-l/uMP[i].w); s+=uMC[i]*a*a*(.35+.65*max(dot(n,d/max(l,.01)),0.)); } return s; }
   
   vec2 cityLight(vec3 n){ vec3 p=cameraPosition+vFogW; vec2 q=(p.xz+n.xz*1.6-uHB.xy)*uHB.zw; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||uIndoor>.5) return vec2(1.);
     vec4 h=texture2D(uHF,q); float sun=smoothstep(-.7,1.1,p.y-h.r), sky=1.-.62*clamp((h.g-p.y+.6)/9.,0.,1.); sky*=1.-.55*h.b*(1.-smoothstep(.2,2.6,p.y)); return vec2(sun,sky); }
