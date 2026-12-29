@@ -1,0 +1,11 @@
+<!doctype html><body style="margin:0;background:#9fc0dc"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { treeGeo, KIND, span } from './js/trees.js';
+const T=u=>new Promise(r=>new THREE.TextureLoader().load(u,t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;r(t)}));
+const [lf,bk]=[await T('img/trees/leaves.webp'),await T('img/trees/bark.webp')];
+const r=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:false});r.setSize(2048,1024);r.setClearColor(0x4c6236,0);document.body.append(r.domElement);r.autoClear=false;r.clear();r.setScissorTest(true);
+window.tris=KIND.map((K,sp)=>{const s=new THREE.Scene(),g=treeGeo(sp,0),h=treeGeo(sp,1),S=span(K),c=new THREE.OrthographicCamera(-S/2,S/2,S-.3,-.3,.1,100);c.position.z=40;
+ s.add(new THREE.Mesh(g.leaf,new THREE.MeshBasicMaterial({map:lf,vertexColors:true,alphaTest:.3,side:2})),new THREE.Mesh(g.wood,new THREE.MeshBasicMaterial({map:bk,vertexColors:true})));
+ r.setViewport(sp%4*512,sp<4?512:0,512,512);r.setScissor(sp%4*512,sp<4?512:0,512,512);r.render(s,c);return [K.n,g.leaf.index.count/3,g.wood.index.count/3,h.leaf.index.count/3,h.wood.index.count/3]});
+const px=new Uint8Array(2048*1024*4);r.getContext().readPixels(0,0,2048,1024,r.getContext().RGBA,r.getContext().UNSIGNED_BYTE,px);let b='';for(let i=0;i<px.length;i+=32768)b+=String.fromCharCode(...px.subarray(i,i+32768));window.raw=btoa(b);
+</script>
