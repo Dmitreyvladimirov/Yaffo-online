@@ -13,7 +13,7 @@ import { buildCity, INSIDE, cull } from './city.js';
 import { openShops } from './shopfront.js';
 import { Person, Crowd, loadPeople } from './people.js';
 import { makeHero } from './walker/walker.js';
-import { skin, loadSkin } from './skin.js';
+import { skin, loadSkin, WORLD } from './skin.js';
 import { picture } from './post.js';
 import { Air } from './air.js';
 import { Traffic } from './traffic.js';
@@ -33,6 +33,7 @@ import { INK, chart, icon, feet } from './ink.js';
 import { portraits } from './cast.js';
 import { Shade } from './shade.js';
 import { Warm } from './warm.js';
+import { book } from './book.js';
 import { Wares } from './wares.js';
 import { Turn, JUMP, reveal } from './turn.js';
 import { Change, fetchOther } from './change.js';
@@ -234,6 +235,7 @@ function heights(w, B, G, park) {
   return c;
 }
 async function boot() {
+  book(`${WORLD}-${low ? 'low' : 'high'}`);
   const cv = $('c');
   let renderer;
   try {
@@ -2196,6 +2198,7 @@ async function boot() {
         },
       ],
       (k) => bar(0.96 + 0.04 * k),
+      [me.m, hero.lan, hero.cloak, hero.collar],
     );
     fly = v;
     camera(0);
@@ -2286,6 +2289,7 @@ async function boot() {
   }
   if (test)
     window.game = {
+      book,
       keepers,
       faces,
       warm,

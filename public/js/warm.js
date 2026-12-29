@@ -47,7 +47,7 @@ export class Warm {
     await q;
   }
   // views: functions that put the camera into place; what they see is built first
-  async start(views, step) {
+  async start(views, step, must = []) {
     const all = [];
     this.scene.traverse((o) => {
       if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) all.push(o);
@@ -69,6 +69,12 @@ export class Warm {
         if (f.intersectsSphere(S.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld))) seen.add(o);
       });
     }
+    // the player is complete from the first frame, wherever the camera was: hat, hem, lantern
+    for (const m of must)
+      if (m?.isObject3D)
+        m.traverseVisible((o) => {
+          if (all.includes(o)) seen.add(o);
+        });
     // a program shared with something in view comes for free, so its owner is shown at once
     const first = this.group(seen),
       A = [],
