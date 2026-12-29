@@ -34,6 +34,7 @@ import { portraits } from './cast.js';
 import { Shade } from './shade.js';
 import { Warm } from './warm.js';
 import { book } from './book.js';
+import { Thin } from './walker/thin.js';
 import { Wares } from './wares.js';
 import { Turn, JUMP, reveal } from './turn.js';
 import { Change, fetchOther } from './change.js';
@@ -243,6 +244,7 @@ async function boot() {
   } catch {
     throw Error(T.nogl);
   }
+  renderer.debug.checkShaderErrors = /test/.test(location.hash); // reading the log would stop everything until the program is built
   const get = async (u, a, b) => {
     const r = await fetch(u);
     if (!r.ok) throw Error(u + ' ' + r.status);
@@ -360,6 +362,7 @@ async function boot() {
     pos = new THREE.Vector3(F0.x + F0.nx * SD - F0.nz * SS, 0.18, F0.z + F0.nz * SD + F0.nx * SS),
     vel = new THREE.Vector3(),
     radio = new Radio();
+  const thin = new Thin(low);
   me.folk = crowd.a; // the hero glances at people who pass
   START = Math.atan2(F0.nx, F0.nz) - 0.42;
   if (!skin.start) skin.start = [-200, -314, -0.39];
@@ -1865,6 +1868,7 @@ async function boot() {
     riders.update(dt, pos);
     traffic.update(dt, pos, trams.cars);
     trees.update(pos);
+    thin.update(cam, renderer.domElement.height, me.m);
     env.update(dt, pos, cam);
     air.update(dt, cam);
   }

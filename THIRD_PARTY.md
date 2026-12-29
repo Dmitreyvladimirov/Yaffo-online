@@ -16,6 +16,7 @@ The MIT licence in `LICENSE` covers the code. Everything below keeps its own ter
 | Famous songs and DJ mixes | not stored here | official YouTube and Mixcloud players, loaded only when the listener picks the station | terms of YouTube and Mixcloud |
 | Places with a link to Google Maps | `public/data/places.json` | municipal business licences, Overture Maps | as above; nothing is taken from Google |
 | 3D engine | `public/vendor/three/` | [three.js](https://threejs.org/) r180 | MIT, text next to the files |
+| Mesh simplifier | `public/js/lib/` | [meshoptimizer](https://github.com/zeux/meshoptimizer) by Arseny Kapoulkine | MIT, text next to the file |
 | Fonts | loaded from Google Fonts, not stored here | David Libre, Noto Kufi Arabic, Alegreya, Alegreya Sans, Rubik, Secular One, Yeseva One, Pirata One | SIL Open Font License |
 
 ## Licence of the map data

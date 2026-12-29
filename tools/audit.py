@@ -27,7 +27,7 @@ KNOWN = {
     'public/og.jpg': 'screenshot of the game',
     'docs/*.jpg': 'screenshots of the game',
 }
-AERIAL = {'db41fa294e165843de6975eada540f1b2c4c1e5c918689b5e662162648887150', '057aed6f10c122074c6a7e53b2ed1c79ebc6055317e3c1e8d0239d70e150e1a8'}  # sha256 of files that must never return
+AERIAL = {'057aed6f10c122074c6a7e53b2ed1c79ebc6055317e3c1e8d0239d70e150e1a8', 'db41fa294e165843de6975eada540f1b2c4c1e5c918689b5e662162648887150'}  # sha256 of files that must never return
 BINARY = ('.webp', '.png', '.jpg', '.jpeg', '.gif', '.mp3', '.ogg', '.wav', '.mp4', '.glb', '.fbx', '.pdf', '.zip', '.ttf', '.woff2')
 # Russian belongs only in the translations of the game, never in comments, tools or documents
 RULES = {
@@ -69,8 +69,8 @@ for folder, dirs, files in os.walk(root):
             if re.search('[\u0400-\u04ff]', line) and (not code or re.match(r'\s*(//|/?\*)', line)):
                 bad.append((f'{rel}:{i}', 'Russian outside the translations'))
         for name, rule in RULES.items():
-            if name == 'e-mail address' and '@' not in text:
-                continue        # quick way out for megabytes of packed numbers
+            if name == 'e-mail address' and ('@' not in text or rel.startswith('public/js/lib/')):
+                continue        # quick way out for megabytes of packed numbers; authors sign their own libraries
             for m in list(re.finditer(rule, text))[:3]:
                 bad.append((f'{rel}:{text.count(chr(10), 0, m.start()) + 1}', f'{name}: {m.group(0)[:60]}'))
 for b in bad:

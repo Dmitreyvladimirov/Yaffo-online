@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, canvasTex, U } from './env.js';
-import { lib } from './people.js';
+import { lib, bound } from './people.js';
 import { Strider } from './walker/strider.js';
 import { WIZHAT as HAT, hatMat, lanternGeo, brass, flame } from './hero.js';
 
@@ -1359,7 +1359,7 @@ export function dressed(scene, id, slow) {
     const m = new THREE.SkinnedMesh(g, o.mat);
     m.bind(p.m.skeleton, p.m.bindMatrix);
     m.castShadow = m.receiveShadow = true;
-    m.frustumCulled = false;
+    bound(m);
     p.m.add(m);
   }
   const B = (n) => p.b[bone(n)],

@@ -10,6 +10,13 @@ const raw = (s, T) => {
   return new T(u.buffer);
 };
 export const lib = { bones: [], av: {}, clip: {} };
+export const folk = new Set();
+let nth = 0; // everybody alive in the city, for js/walker/thin.js
+const BALL = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35);
+export const bound = (o) => {
+  o.boundingSphere = BALL;
+  o.frustumCulled = true;
+}; // round any pose: who is behind the camera is not drawn
 const HERO = 'Male_Adult_01',
   smooth = (a, b, x) => {
     x = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -151,7 +158,9 @@ export class Person {
     this.m.updateMatrixWorld(true);
     this.m.bind(new THREE.Skeleton(this.b));
     this.m.castShadow = this.m.receiveShadow = true;
-    this.m.frustumCulled = false;
+    bound(this.m);
+    this.nth = nth++;
+    folk.add(this);
     scene.add(this.m);
     bm ||= new THREE.MeshBasicMaterial({
       map: blob(),
