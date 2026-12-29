@@ -41,7 +41,7 @@ const none = () => {};
 await loadPassers();
 class Magic {
   constructor(scene) {
-    this.fx = new Sparks(scene);
+    this.fx = new Sparks(scene, 1200);
     this.mk = { on: false, c: { x: 0, y: 0, z: 0 } };
     this.on = {};
     this.spell = 0;

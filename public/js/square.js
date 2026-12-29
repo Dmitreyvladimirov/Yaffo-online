@@ -152,10 +152,10 @@ export class Square {
             ' { vec3 q=(cameraPosition+vFogW)*9.; float n=wn(q)*.6+wn(q*2.7)*.4; diffuseColor.rgb*=.62+.72*n; }',
         },
       ),
-      cubes,
+      cubes.filter((c) => !(c[0] > -290 && c[0] < -231 && c[2] < -306.2 + (c[0] + 241) * 0.212)),
       true,
       130,
-    );
+    ); // the mosque's own side has its cubes in mosque.js
     // round bed of field stones with flowers, benches, bins
     {
       const [x, z] = [-203.6, -301.6],

@@ -100,14 +100,26 @@
 "by": "Radio Ashams"
 },
 {
+"id": "jaffa",
+"name": {
+"en": "Jaffa Groove",
+"ru": "Ритм Яффо"
+},
+"about": {
+"en": "Oud, Arabic drums and oriental house",
+"ru": "Уд, арабские барабаны и ориентал-хаус"
+},
+"color": "#f2a65a"
+},
+{
 "id": "folk",
 "name": {
 "en": "Shuk Live",
 "ru": "Шук Live"
 },
 "about": {
-"en": "Live bands: Turkish, Balkan, klezmer",
-"ru": "Живые ансамбли: турецкое, балканское, клезмер"
+"en": "A live band from the Turkish and Levantine shore",
+"ru": "Живой ансамбль: турецкие и левантийские мелодии"
 },
 "color": "#e2574c"
 },
@@ -194,50 +206,6 @@
 "url": "https://creativecommons.org/licenses/by/4.0/",
 "src": "https://freemusicarchive.org/music/Turku_Nomads_of_the_Silk_Road/Alleys_of_Istanbul/12_-Harman_Dali/",
 "len": 116.2
-},
-{
-"id": "folk-07",
-"st": "folk",
-"t": "Freylakhs fun der Khupe",
-"by": "Dan Wielunski / South of Delancey",
-"y": "",
-"lic": "CC BY 2.5",
-"url": "https://creativecommons.org/licenses/by/2.5/",
-"src": "https://archive.org/details/DanWielunskiFreylakhsfunderKhupe",
-"len": 217.8
-},
-{
-"id": "folk-08",
-"st": "folk",
-"t": "Lachaim",
-"by": "Kevin MacLeod",
-"y": "",
-"lic": "CC BY 4.0",
-"url": "https://creativecommons.org/licenses/by/4.0/",
-"src": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100412",
-"len": 209.5
-},
-{
-"id": "folk-09",
-"st": "folk",
-"t": "Balkan Gypsy Party",
-"by": "John Bartmann",
-"y": "",
-"lic": "CC0 1.0",
-"url": "https://creativecommons.org/publicdomain/zero/1.0/",
-"src": "https://freemusicarchive.org/music/John_Bartmann/Public_Domain_Soundtrack_Music_Album_One/balkan-gypsy-party/",
-"len": 177.0
-},
-{
-"id": "folk-10",
-"st": "folk",
-"t": "Klezmer Kowboy",
-"by": "Toby Darling",
-"y": "",
-"lic": "CC BY 3.0",
-"url": "https://creativecommons.org/licenses/by/3.0/",
-"src": "https://archive.org/details/jamendo-353445",
-"len": 234.0
 },
 {
 "id": "magic-01",
@@ -601,6 +569,160 @@
 "url": "https://creativecommons.org/licenses/by/4.0",
 "src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/beautiful-worlds/castle-in-the-mist/",
 "len": 100.6
+},
+{
+"id": "jaffa-01",
+"st": "jaffa",
+"t": "Baghdad Night",
+"by": "Soundrider (YSG)",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/jamendo-631486",
+"len": 233.2
+},
+{
+"id": "jaffa-02",
+"st": "jaffa",
+"t": "Bedouin",
+"by": "Soundrider (YSG)",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/jamendo-631487",
+"len": 114.1
+},
+{
+"id": "jaffa-03",
+"st": "jaffa",
+"t": "Abu Dhabi",
+"by": "Soundrider (YSG)",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/jamendo-632793",
+"len": 230.7
+},
+{
+"id": "jaffa-04",
+"st": "jaffa",
+"t": "The Caliph",
+"by": "Soundrider (YSG)",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/jamendo-632794",
+"len": 103.9
+},
+{
+"id": "jaffa-05",
+"st": "jaffa",
+"t": "Quicksand",
+"by": "Soundrider (YSG)",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/jamendo-631485",
+"len": 153.1
+},
+{
+"id": "jaffa-06",
+"st": "jaffa",
+"t": "Emirates",
+"by": "Soundrider (YSG)",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/jamendo-632795",
+"len": 227.6
+},
+{
+"id": "jaffa-07",
+"st": "jaffa",
+"t": "Desert Storm",
+"by": "Soundrider (YSG)",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/jamendo-631489",
+"len": 146.1
+},
+{
+"id": "jaffa-08",
+"st": "jaffa",
+"t": "Scorpio",
+"by": "Soundrider (YSG)",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/jamendo-632797",
+"len": 152.6
+},
+{
+"id": "jaffa-09",
+"st": "jaffa",
+"t": "Arabic Nights",
+"by": "nemphirex",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/jamendo-131595",
+"len": 314.7
+},
+{
+"id": "jaffa-10",
+"st": "jaffa",
+"t": "Oasis",
+"by": "Christian-Z",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/jamendo-172262",
+"len": 180.6
+},
+{
+"id": "jaffa-11",
+"st": "jaffa",
+"t": "Oasis, Pt. 3",
+"by": "Christian-Z",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/jamendo-172262",
+"len": 217.8
+},
+{
+"id": "jaffa-12",
+"st": "jaffa",
+"t": "The Note",
+"by": "Khaled Dajani",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/Khaled-TheRabbitHole",
+"len": 203.9
+},
+{
+"id": "jaffa-13",
+"st": "jaffa",
+"t": "The Rabbit Hole",
+"by": "Khaled Dajani",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0",
+"src": "https://archive.org/details/Khaled-TheRabbitHole",
+"len": 266.4
+},
+{
+"id": "jaffa-14",
+"st": "jaffa",
+"t": "Arabic/India Hip-Hop Instrumental",
+"by": "Cely Grande",
+"y": "",
+"lic": "CC0 1.0",
+"url": "https://creativecommons.org/publicdomain/zero/1.0",
+"src": "https://archive.org/details/ArabicindiaHip-hopInstrumentalprod.ByCelyGrande",
+"len": 228.7
 },
 {
 "id": "magic-00",

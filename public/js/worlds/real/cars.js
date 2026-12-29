@@ -135,12 +135,12 @@ export const CARS = {
     van: 1,
   },
 };
-const NZ = 44,
-  NK = 9;
+const NZ = 44;
 function skin(C, low) {
   const top = curve(C.top),
     belt = curve(C.belt),
-    nz = low ? 22 : NZ,
+    nz = low > 1 ? 12 : low ? 22 : NZ,
+    NK = low > 1 ? 4 : 9,
     L = C.L,
     W = C.W,
     p = [],
@@ -232,19 +232,26 @@ export function carGeo(kind, low, taxi) {
   const C = CARS[kind],
     r = C.wheel,
     P = [skin(C, low)],
-    seg = low ? 14 : 24;
+    seg = low > 1 ? 8 : low ? 14 : 24;
   // part 1 wheel, 2 dark underbody, 3 painted extras, 4 taxi lamp
   for (const z of C.ax)
     for (const s of [-1, 1]) {
-      const pr = [
-        [0.02, 0.0],
-        [0.19, 0.0],
-        [0.215, 0.035],
-        [0.235, 0.06],
-        [r - 0.02, 0.055],
-        [r, 0.025],
-        [r, -0.15],
-      ].map(([a, b]) => new THREE.Vector2(a, b));
+      const pr =
+        low > 1
+          ? [
+              [0, 0.02],
+              [r - 0.02, 0.05],
+              [r, -0.15],
+            ].map(([a, b]) => new THREE.Vector2(a, b))
+          : [
+              [0.02, 0.0],
+              [0.19, 0.0],
+              [0.215, 0.035],
+              [0.235, 0.06],
+              [r - 0.02, 0.055],
+              [r, 0.025],
+              [r, -0.15],
+            ].map(([a, b]) => new THREE.Vector2(a, b));
       P.push(
         tag(
           new THREE.LatheGeometry(pr, seg)
@@ -271,20 +278,21 @@ export function carGeo(kind, low, taxi) {
     }
   P.push(tag(new THREE.BoxGeometry(C.W * 1.5, 0.5, C.L * 2 - 0.5).translate(0, 0.52, 0), 2));
   const by = curve(C.belt)(C.seams[2]);
-  for (const s of [-1, 1])
-    P.push(
-      tag(
-        new THREE.SphereGeometry(1, 10, 7)
-          .scale(0.105, 0.075, 0.07)
-          .translate(s * (C.W + 0.045), by + 0.05, C.seams[2] - 0.06),
-        3,
-      ),
-      tag(new THREE.BoxGeometry(0.1, 0.03, 0.05).translate(s * (C.W + 0.01), by + 0.03, C.seams[2] - 0.05), 2),
-    );
+  if (low < 2)
+    for (const s of [-1, 1])
+      P.push(
+        tag(
+          new THREE.SphereGeometry(1, 10, 7)
+            .scale(0.105, 0.075, 0.07)
+            .translate(s * (C.W + 0.045), by + 0.05, C.seams[2] - 0.06),
+          3,
+        ),
+        tag(new THREE.BoxGeometry(0.1, 0.03, 0.05).translate(s * (C.W + 0.01), by + 0.03, C.seams[2] - 0.05), 2),
+      );
   if (taxi)
     P.push(
       tag(
-        new THREE.CylinderGeometry(0.27, 0.27, 0.13, 28)
+        new THREE.CylinderGeometry(0.27, 0.27, 0.13, low > 1 ? 8 : 28)
           .rotateX(Math.PI / 2)
           .scale(1, 0.72, 1)
           .translate(0, curve(C.top)(-0.35) - 0.005, -0.35),
@@ -345,7 +353,7 @@ export function carMat(kind) {
   );
 }
 
-// what traffic.js asks a look for: shapes in three levels of detail, one material per shape, lamplight on the road, no smoke
+// what traffic.js asks a look for: shapes in three levels of detail (0 far, .2 near, 1 beside the player), one material per shape, lamplight on the road, no smoke
 const KINDS = [
     ['hatch', 0],
     ['mpv', 0],
@@ -370,11 +378,11 @@ const KINDS = [
   ],
   MAT = {};
 export const COACH = KINDS.map(([k, t]) => ({
-  geo: (q) => carGeo(k, q < 0.5, t),
+  geo: (q) => carGeo(k, q < 0.1 ? 2 : q < 0.5 ? 1 : 0, t),
   cols: k === 'van' || t ? [WHITE] : COLS,
   mat: () => (MAT[k] ||= carMat(k)),
 }));
-export const plain = (k) => COACH[k].geo(0.2),
+export const plain = (k) => COACH[k].geo(0),
   coachMat = () => (MAT.any ||= std({ vertexColors: true }));
 export const pick = (r) => {
   const v = r(),

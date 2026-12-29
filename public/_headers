@@ -3,7 +3,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
 /img/*
   Cache-Control: public, max-age=86400
-/music/*
+/radio/tracks/*
   Cache-Control: public, max-age=86400
 /vendor/*
   Cache-Control: public, max-age=604800

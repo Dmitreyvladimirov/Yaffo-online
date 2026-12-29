@@ -296,8 +296,52 @@ export class Crowd {
       x: 1e9,
       z: 0,
       k: 0.95 + r() * 0.08,
-      pair: i < n * 0.3 ? i : -1,
+      pair: i < Math.floor(n * 0.25) * 2 ? i : -1,
     }));
+  }
+  // people who came through the lantern stand and walk where they were: [cast, x, z, turn, standing]
+  place(list) {
+    const free = new Set(this.a);
+    for (const [cast, x, z, ry, stand] of list) {
+      const L = [...free],
+        o = L.find((q) => q.p.cast === cast) || L[0];
+      if (!o) return;
+      free.delete(o);
+      let b = null;
+      if (!stand)
+        for (const l of this.L)
+          for (let i = 0; i + 1 < l.length; i++) {
+            const A = l[i],
+              B = l[i + 1],
+              ex = B[0] - A[0],
+              ez = B[1] - A[1],
+              n = Math.hypot(ex, ez) || 1,
+              t = Math.max(0, Math.min(1, ((x - A[0]) * ex + (z - A[1]) * ez) / n / n)),
+              d = Math.hypot(x - A[0] - ex * t, z - A[1] - ez * t);
+            if (!b || d < b.d)
+              b = {
+                l,
+                i,
+                d,
+                f: ex * Math.sin(ry) + ez * Math.cos(ry) > 0,
+                s: ((x - A[0]) * -ez + (z - A[1]) * ex) / n,
+              };
+          }
+      if (stand || !b) {
+        if (o.pair < 0) o.pair = 1000;
+      } else
+        Object.assign(o, {
+          pair: -1,
+          l: b.l,
+          i: b.f ? b.i + 1 : b.i,
+          d: b.f ? 1 : -1,
+          off: Math.max(-1.5, Math.min(1.5, b.f ? b.s : -b.s)),
+          sp: 1.25 * (o.p.pace || 1),
+        });
+      o.x = x;
+      o.z = z;
+      o.p.m.rotation.y = ry;
+    }
   }
   spawn(o, c, first) {
     if (o.pair % 2 === 1) {

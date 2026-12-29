@@ -1,5 +1,6 @@
 // Sounds of the city: beds that fade with the place, single sounds from a point in space, and steps by surface.
-// const city = new StreetSound({ ctx, out, base: 'radio/', world: 'magic' }); every frame: city.update(dt, { x, y, z, yaw, night, zones: { sea: .4, market: 0 }, moving, running, surface: 'Stone' });
+// const city = new StreetSound({ ctx, out, base: 'radio/', world: 'magic' }); every frame: city.update(dt, { x, y, z, yaw, night, zones: { sea: .4, market: 0 }, moving, running, surface: 'Stone', people: crowd.a });
+import { Talk } from './talk.js';
 const WORLDS = {
   real: {
     day: { street: 0.8, park: 0.25 },
@@ -140,7 +141,18 @@ export class StreetSound {
   }
   update(
     dt,
-    { x = 0, y = 0, z = 0, yaw = 0, night = false, zones = {}, moving = false, running = false, surface = 'Stone' },
+    {
+      x = 0,
+      y = 0,
+      z = 0,
+      yaw = 0,
+      night = false,
+      zones = {},
+      moving = false,
+      running = false,
+      surface = 'Stone',
+      people = null,
+    },
   ) {
     if (!this.m) return;
     this.pos = { x, y, z };
@@ -158,6 +170,8 @@ export class StreetSound {
       L.setPosition(x, y + 1.6, z);
       L.setOrientation(fx, 0, fz, 0, 1, 0);
     }
+    if (people)
+      (this.talk ||= new Talk({ ctx: this.ctx, out: this.out, base: this.base })).update(dt, { x, z }, people);
     if ((this.acc = (this.acc || 0) + dt) > 0.25) {
       this.acc = 0;
       const want = { ...this.w[night ? 'night' : 'day'] },

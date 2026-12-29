@@ -666,7 +666,7 @@ export class News {
     const m = (this.m = new THREE.Mesh(
       mergeGeometries(geo),
       std(
-        { map, roughness: 0.95, side: THREE.DoubleSide },
+        { map, roughness: 0.95 },
         {
           key: 'news' + P.F,
           uniforms: { uFilm: { value: P.tex }, uEyes: { value: P.eyes } },

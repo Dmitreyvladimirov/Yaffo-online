@@ -32,6 +32,8 @@ import { INK, chart, icon, feet } from './ink.js';
 import { photos, figures } from './cast.js';
 import { Wares } from './wares.js';
 import { Turn, JUMP, reveal } from './turn.js';
+import { Change, fetchOther } from './change.js';
+import { OTHER } from './other.js';
 
 const $ = (id) => document.getElementById(id),
   ru = (() => {
@@ -274,8 +276,10 @@ async function boot() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   let stale = false,
+    shade = 0,
     fov = 52,
-    ratio = Math.min(devicePixelRatio, low ? 1.25 : 1.75);
+    most = Math.min(devicePixelRatio, low ? 1.25 : 1.75),
+    ratio = Math.min(most, Math.max(1, Math.sqrt((low ? 9e5 : 21e5) / (innerWidth * innerHeight))));
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(58, 1, 0.2, 5200);
   const env = new Env(scene, renderer, low ? 1024 : 2048);
@@ -299,9 +303,16 @@ async function boot() {
   w.trees = w.trees.filter((t) => keep.every((k) => Math.hypot(t[0] - k[0], t[1] - k[1]) > 35));
   w.lamps = door(w.lamps);
   w.bench = door(w.bench);
+  const { plan } = await import('./market.js'),
+    { names } = await import('./names.js'),
+    { Bazaar } = await import('./bazaar.js'),
+    { Mosque, court } = await import('./mosque.js');
   await tick();
   tidy(B, w);
   plant(w);
+  names(w);
+  plan(w);
+  court(w);
   const { G, trees, fm } = buildCity(scene, w, B, low, bar, { ...LM, ...HOUSES });
   houses(scene, B, G, plate);
   await tick();
@@ -341,6 +352,7 @@ async function boot() {
     pos = new THREE.Vector3(F0.x + F0.nx * SD - F0.nz * SS, 0.18, F0.z + F0.nz * SD + F0.nx * SS),
     vel = new THREE.Vector3(),
     radio = new Radio();
+  me.folk = crowd.a; // the hero glances at people who pass
   START = Math.atan2(F0.nx, F0.nz) - 0.42;
   if (!skin.start) skin.start = [-200, -314, -0.39];
   if (skin.start) {
@@ -374,8 +386,17 @@ async function boot() {
     dark = 0,
     bright = 0,
     spd = 0;
-  const square = new Square(scene, w, G, low, skin.plain);
+  // hookah café by the flea market and the things in front of the shops; who sits there is chosen from the cast
+  const { jaffa } = await import('./jaffa.js'),
+    idle = crew.filter((c) => !/hared|hasid|litvak|dati|rabbi|saba|savta|priest|abaya|runner/.test(c)),
+    kit = jaffa(scene, G, { low, make: (i) => dressed(scene, idle[i % idle.length], true) });
+  const square = new Square(scene, w, G, low, skin.plain),
+    bazaar = new Bazaar(scene, G, low),
+    mosque = new Mosque(scene, G, low);
+  await mosque.ready;
   crowd.spots = square.spots;
+  if (JUMP?.folk) crowd.place(JUMP.folk);
+  if (JUMP?.ry !== undefined) me.m.rotation.y = JUMP.ry;
   G.collide(pos, 0.35);
   crowd.update(0.016, pos, true);
   riders.update(0.016, pos);
@@ -685,6 +706,10 @@ async function boot() {
       tuner.begin();
       street1 = new StreetSound({ ctx: radio.ctx, out: radio.mid || radio.out, base: 'radio/', world: skin.name });
     };
+  const talkers = [
+    ...crowd.a,
+    ...(kit.who || []).map((q) => ({ x: q.p.m.position.x, y: q.p.m.position.y, z: q.p.m.position.z, cast: q.p.cast })),
+  ];
   const hear = (dt) => {
     if (!street1 || document.hidden) return;
     const v = Math.hypot(vel.x, vel.z);
@@ -695,6 +720,7 @@ async function boot() {
     }
     const h = Math.max(0, 1 - Math.max(0, pos.y - 2) / 40);
     street1.update(dt, {
+      people: talkers,
       x: pos.x,
       y: pos.y,
       z: pos.z,
@@ -759,7 +785,8 @@ async function boot() {
     magic.fire(hero);
     if (free && magic.spell === 2) {
       const l = past.reveal(pos);
-      if (l) {
+      if (press.walk.reveal(pos));
+      else if (l) {
         if (read.has(l.r.p.id + '+')) {
           card.r = l.r;
           card.open = true;
@@ -908,11 +935,10 @@ async function boot() {
     ru,
     radio,
     hint,
-    note: (id) =>
-      card(
-        quest.R.find((r) => r.p.id === id),
-        true,
-      ),
+    note: (r) => card(r, true),
+    sign: (q) => past.reveal(q),
+    fx: magic.fx,
+    trees,
     done: JUMP?.walk,
     lantern: { x: 115.6, z: -314.6 },
     canFly: skin.name === 'magic',
@@ -924,11 +950,34 @@ async function boot() {
     TURN = ru
       ? { real: 'Коснуться странного фонаря', magic: 'Погасить волшебство' }
       : { real: 'Touch the strange lantern', magic: 'Put the magic out' };
+  const swap = new Change({
+    scene,
+    me,
+    crowd,
+    hero,
+    fx: magic.fx,
+    plain: skin.plain,
+    at: turn1,
+    renderer,
+    boom: () => radio.sfx('light'),
+    compile: (L) => {
+      const g = new THREE.Group();
+      for (const o of L) g.add(o.clone());
+      g.traverse((o) => {
+        o.visible = true;
+      });
+      try {
+        renderer.compileAsync(g, cam, scene)?.catch?.(() => {});
+      } catch {}
+    },
+  });
   const change = () => {
     if (turn1.go) return;
     turn1.go = 1;
+    for (const k in K) K[k] = false;
+    joy.x = joy.y = 0;
     radio.sfx('show');
-    setTimeout(() => {
+    swap.start(() => {
       comp.render();
       if (
         !turn1.leave(cv, cam, {
@@ -936,7 +985,9 @@ async function boot() {
           p: [pos.x, pos.z],
           yaw,
           pitch,
-          mode: skin.plain ? mode : 'day',
+          mode,
+          ry: +me.m.rotation.y.toFixed(3),
+          folk: swap.folk(pos),
           walk: [...press.mem.walk, 'lantern'],
           found: skin.plain ? JUMP?.found : [...quest.found],
           lit: skin.plain ? JUMP?.lit : lamps.L.map((l, i) => (l.lit ? i : -1)).filter((i) => i >= 0),
@@ -944,7 +995,7 @@ async function boot() {
       ) {
         turn1.go = turn1.k = 0;
       }
-    }, 1150);
+    });
   };
   const offer = () =>
     flying
@@ -1190,6 +1241,7 @@ async function boot() {
   const map = new BigMap({
     w,
     B,
+    onTarget: (q) => q && press.walk.pick(q.id),
     folk,
     trail: () => trail,
     lit: () => lamps.L.filter((l) => l.lit).map((l) => [l.x, l.z]),
@@ -1206,18 +1258,20 @@ async function boot() {
       font: '"Alegreya Sans",Rubik,sans-serif',
     },
     pins: () => [
-      ...quest.R.map((r) => ({
-        id: r.p.id,
-        x: r.x,
-        z: r.z,
-        name: r.p[ru ? 'ru' : 'en'][0],
-        note: [r.p.addr && `Jerusalem Blvd ${r.p.addr}`, quest.found.has(r.p.id) ? T.lit : '']
-          .filter(Boolean)
-          .join(' · '),
-        color: '#ffc766',
-        kind: 'place',
-        done: quest.found.has(r.p.id),
-      })),
+      ...press.walk.pins(
+        quest.R.map((r) => ({
+          id: r.p.id,
+          x: r.x,
+          z: r.z,
+          name: r.p[ru ? 'ru' : 'en'][0],
+          note: [r.p.addr && `Jerusalem Blvd ${r.p.addr}`, quest.found.has(r.p.id) ? T.lit : '']
+            .filter(Boolean)
+            .join(' · '),
+          color: '#ffc766',
+          kind: 'place',
+          done: quest.found.has(r.p.id),
+        })),
+      ),
       ...trams.stops.map((q, i) => ({
         id: 'stop' + i,
         x: q.x,
@@ -1505,7 +1559,7 @@ async function boot() {
     fpsT = performance.now(),
     trial = null,
     floor = 0,
-    top = ratio,
+    top = most,
     easy = 0;
   me.m.rotation.y = yaw + Math.PI;
   // what the player stands on: street, any roof of the district or a platform of the market
@@ -1520,7 +1574,7 @@ async function boot() {
     if (r?.deck && pos.y < r.top - 1.1) r = r.below;
     return r && pos.y > r.top - 1.1 ? r.top : G.ground(x, z, pos.y) + (G.at(x, z) === 1 ? 0 : 0.2);
   }
-  const RUN = me.own ? 5 : 6.6; // default running speed, m/s
+  const RUN = 6.6;
   const mount1 = () => {
     flying = hero.fly = false;
     $('broomT').textContent = T.broom;
@@ -1540,15 +1594,22 @@ async function boot() {
     me.m.rotation.set(tilt, a, bank);
     me.m.position.y += Math.sin(U.uTime.value * 2.2) * 0.05;
   };
-  let cullT = 0;
+  let cullT = 0,
+    cullA = 0;
   function step(dt) {
     U.uTime.value += dt;
     turn1.update(dt, U.uTime.value);
+    {
+      const d = Math.hypot(pos.x - turn1.x, pos.z - turn1.z);
+      if (started && d < 90) fetchOther(OTHER[skin.name]);
+      if (started && d < 32) swap.warm();
+    }
     square.update(dt, pos, U.uTime.value);
     life?.update(U.uTime.value, dt, pos);
-    if ((cullT -= dt) < 0) {
+    if ((cullT -= dt) < 0 || Math.abs(yaw - cullA) > 0.35) {
       cullT = 0.25;
-      cull(pos);
+      cullA = yaw;
+      cull(pos, yaw);
     }
     past.update(dt);
     trams.inside = !!ride && !out;
@@ -1578,6 +1639,7 @@ async function boot() {
       m = held ? 0.8 : 0;
       pitch += (0.12 - pitch) * Math.min(1, dt * 1.5);
     }
+    if (turn1.go) mx = mz = m = 0;
     if (rise && (pos.y > rise - 1 || K.KeyC)) rise = 0;
     if (rise) {
       m *= 0.25;
@@ -1635,6 +1697,7 @@ async function boot() {
       play.update(dt, pos, true);
       hero.cloak.visible = hero.lan.visible = !out;
       crowd.update(dt, pos);
+      kit.update(dt, pos);
       riders.update(dt, pos);
       traffic.update(dt, { x: pos.x, y: 9, z: pos.z }, trams.cars);
       trees.update(pos);
@@ -1656,6 +1719,7 @@ async function boot() {
         wares.update(dt, pos, false);
         play.update(dt, pos, false);
         crowd.update(dt, pos);
+        kit.update(dt, pos);
         riders.update(dt, pos);
         traffic.update(dt, pos, trams.cars);
         trees.update(pos);
@@ -1750,6 +1814,7 @@ async function boot() {
     }
     hero.update(dt, true, room);
     magic.update(dt, hero);
+    wonder.update(dt, room);
     wares.update(dt, pos, room || onRoof);
     play.update(dt, pos, room || onRoof);
     if (flying && Math.random() < dt * 40) {
@@ -1769,7 +1834,9 @@ async function boot() {
         0.2,
       );
     }
+    swap.update(dt, pos);
     crowd.update(dt, pos);
+    kit.update(dt, pos);
     riders.update(dt, pos);
     traffic.update(dt, pos, trams.cars);
     trees.update(pos);
@@ -1970,6 +2037,9 @@ async function boot() {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = performance.now(),
     test = location.hash.startsWith('#test');
+  let opening = null,
+    even = 0,
+    since = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -1984,7 +2054,9 @@ async function boot() {
       stale = false;
       size();
     }
-    /* resizing clears the canvas, so only right before drawing */ comp.render();
+    /* resizing clears the canvas, so only right before drawing */ renderer.shadowMap.autoUpdate = false;
+    if (!(shade++ % (low || ratio < 1 ? 3 : 2))) renderer.shadowMap.needsUpdate = true;
+    comp.render();
     if (pend && (snap -= dt) < 0) {
       quest.shot(pend.p.id, cv);
       pend = null;
@@ -2035,13 +2107,13 @@ async function boot() {
               stale = true;
             }
             trial = null;
-          } else if (fps < 34 && ratio > Math.max(floor, 0.72)) {
+          } else if ((fps < 34 && ratio > Math.max(floor, 0.72)) || (fps < 49 && ratio > Math.max(floor, 0.95))) {
             trial = { fps, ratio, ao: view.ao };
             if (view.ao && ratio < 1.3) view.ao = false;
-            ratio = Math.max(0.72, ratio * 0.82);
+            ratio = Math.max(fps < 34 ? 0.72 : 0.95, ratio * 0.84);
             stale = true;
             easy = 0;
-          } else if (fps > 52 && ratio < top - 0.01) {
+          } else if (fps > 56 && ratio < top - 0.01) {
             if (++easy > 3) {
               easy = 0;
               ratio = Math.min(top, ratio * 1.12);
@@ -2054,13 +2126,20 @@ async function boot() {
         }
       }
     }
+    if (opening) {
+      since ||= now;
+      even = dt < 0.049 ? even + 1 : 0;
+      if (even > 5 || now - since > 2500) opening();
+    }
     if (!test) requestAnimationFrame(frame);
   }
   env.set(mode);
   env.update(9, pos, cam);
   camera(1);
   env.update(0, pos, cam);
+  renderer.setRenderTarget(view.rt);
   renderer.compile(scene, cam);
+  renderer.setRenderTarget(null);
   bar(1);
   $('go').disabled = false;
   $('go').textContent = T.walk;
@@ -2138,10 +2217,14 @@ async function boot() {
     }
     go();
     for (let i = 0; i < 3; i++) camera(1);
-    setTimeout(() => reveal(() => {}), 350);
+    opening = () => {
+      opening = null;
+      reveal(() => {});
+    }; // the picture opens once the new city really moves: see frame()
   }
   if (test)
     window.game = {
+      open: () => opening?.(),
       press,
       riders,
       play,

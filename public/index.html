@@ -915,6 +915,9 @@
           top: 290px !important;
         }
       }
+      #q {
+        display: none !important;
+      }
       /* buttons in the manner of the map: brass rims, old paper, ink; the ordinary look keeps the shapes and drops the brass */
       svg .l {
         fill: none;
@@ -1195,35 +1198,7 @@
       body.world-real #broom {
         display: none !important;
       }
-      #jump {
-        position: fixed;
-        inset: 0;
-        z-index: 50;
-        pointer-events: none;
-      }
-      #jump > * {
-        position: absolute;
-        inset: 0;
-      }
-      #jump div {
-        background-size: 100% 100%;
-      }
-      #jump b {
-        animation: jp 1.6s ease-in-out infinite alternate;
-      }
-      #jump.open b {
-        animation: none;
-        opacity: 0;
-        transition: opacity 0.4s;
-      }
-      @keyframes jp {
-        from {
-          opacity: 0.35;
-        }
-        to {
-          opacity: 1;
-        }
-      }
+
       #world:empty {
         display: none;
       }
@@ -1265,27 +1240,15 @@
     </script>
   </head>
   <body>
+    <script src="js/veil.js"></script>
     <script>
       // a jump through the strange lantern: the old picture is on the screen before anything loads (js/turn.js)
-      window.cover = (o) => {
-        const d = document.createElement('div'),
-          p = document.createElement('div'),
-          b = document.createElement('b'),
-          i = document.createElement('i');
-        d.id = 'jump';
-        if (o.img) p.style.backgroundImage = `url(${o.img})`;
-        else p.style.background = '#06222b';
-        b.style.background = `radial-gradient(circle at ${o.at[0] * 100}% ${o.at[1] * 100}%, ${o.w === 'magic' ? '#ffcf87' : '#e4f4ff'} 0, ${o.w === 'magic' ? '#ff9a3c66' : '#cfe6f566'} 9%, transparent 38%)`;
-        d.append(p, b, i);
-        document.body.append(d);
-        document.body.classList.add('jump');
-      };
       try {
         const o = JSON.parse(sessionStorage.getItem('jaffa-jump'));
         sessionStorage.removeItem('jaffa-jump');
         if (o && o.p && o.at) {
           window.JUMP = o;
-          window.cover(o);
+          window.veil(o);
         } else if (o) window.LOOK = o.w;
       } catch {}
     </script>
@@ -1451,6 +1414,11 @@
         the owls, the portraits and the newspaper “The Jaffa Night Moth”. The tram keeps its real tracks and stops. The
         post office, Alhambra, Gesher theatre and Khalaf house follow written descriptions. The ground is flat, though
         Old Jaffa stands on a hill.</p
+      >
+      <p
+        ><strong>Letters on the Sabil Suleiman fountain:</strong> redrawn from a
+        <a href="https://commons.wikimedia.org/wiki/File:ISR-2013-Jaffa-Sabil_Suleiman.jpg">photograph by Godot13</a>,
+        CC BY-SA 4.0.</p
       >
       <p
         ><strong>Music:</strong> free recordings and our own “Lamplighter’s Waltz”; every author and licence is in the

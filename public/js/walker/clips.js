@@ -151,7 +151,25 @@ export class Clip {
   }
 }
 export const CYC = ['stroll', 'walk', 'walkF2', 'runS', 'run', 'runF2'];
-export async function loadClips(url, rest) {
+// clips of a file are unpacked once for each skeleton; ready() gives them when they are already here
+const got = new Map(),
+  here = new Map();
+export const ready = (rest) => here.get(rest);
+export function loadClips(url, rest) {
+  if (!got.has(rest))
+    got.set(
+      rest,
+      unpack(url, rest).then(
+        (c) => (here.set(rest, c), c),
+        (e) => {
+          got.delete(rest);
+          throw e;
+        },
+      ),
+    );
+  return got.get(rest);
+}
+async function unpack(url, rest) {
   const j = await (await fetch(url)).json(),
     out = {};
   for (const [k, c] of Object.entries(j.clips))

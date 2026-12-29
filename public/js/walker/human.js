@@ -1,7 +1,7 @@
 // A person built from MakeHuman's CC0 body and clothes (see people-lab/build/human.py) on the skeleton of the motion clips.
 import * as THREE from 'three';
 const LOOK = {
-  skin: { roughness: 0.6, bump: 1.6 },
+  skin: { roughness: 0.7, bump: 0.7 },
   eyes: { roughness: 0.12 },
   lashes: { alpha: 1, color: '#3a2c26' },
   brows: { alpha: 1, color: '#c9b6a8' },
@@ -101,7 +101,8 @@ export async function human(dir, look = {}, make = (o) => new THREE.MeshStandard
         s = new THREE.SkinnedMesh(g, p.name === 'skin' ? flesh(mat) : mat);
       s.name = p.name;
       s.bind(sk, new THREE.Matrix4());
-      s.castShadow = s.receiveShadow = true;
+      s.castShadow = !/eyes|lashes|brows/.test(p.name);
+      s.receiveShadow = true;
       s.frustumCulled = false;
       if (names.length) {
         s.morphTargetDictionary = Object.fromEntries(names.map((n, i) => [n, i]));

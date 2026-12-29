@@ -9,6 +9,9 @@ import { SIGHTS, PLACES } from './sights.js';
 import { NOGA, NOGA_PLANS } from './noga.js';
 import { BLVD, HOMES } from './blvd.js';
 import { MID, MIDS } from './mid.js';
+import { MARKET, MARKETS } from './market.js';
+import { MOSQUE, MOSQUES } from './mosque.js';
+import { split } from './detail.js';
 
 export const REAL = {
   ...NOGA,
@@ -20,7 +23,8 @@ export const REAL = {
   1903: { style: 4.8, color: '#d9d4c5', bare: 1 },
   37396: { style: 4.8, color: '#e6dfcb', bare: 1 },
 };
-for (const [id, color] of Object.entries({ ...SIGHTS, ...BLVD, ...MID })) REAL[id] = { style: 4.8, color, bare: 1 };
+for (const [id, color] of Object.entries({ ...SIGHTS, ...BLVD, ...MID, ...MARKET, ...MOSQUE }))
+  REAL[id] = { style: 4.8, color, bare: 1 };
 const IRON = '#3b3a38',
   WHITE = '#ece9e0',
   GREEN = '#1f6a45',
@@ -116,10 +120,19 @@ export class Front {
       if (q.arch) {
         const H = q.y + q.h - q.arch;
         p.push([a, H]);
-        for (let i = 1; i < 10; i++) {
-          const t = (Math.PI * i) / 10;
-          p.push([q.x - (Math.cos(t) * q.w) / 2, H + Math.sin(t) * q.arch]);
-        }
+        if (q.pt) {
+          const u = q.w / 2,
+            r = (q.arch * q.arch + u * u) / (2 * u);
+          for (let i = 1; i < 12; i++) {
+            const X = -u + (q.w * i) / 12,
+              e = u - Math.abs(X);
+            p.push([q.x + X, H + Math.sqrt(Math.max(0, r * r - (r - e) * (r - e)))]);
+          }
+        } else
+          for (let i = 1; i < 10; i++) {
+            const t = (Math.PI * i) / 10;
+            p.push([q.x - (Math.cos(t) * q.w) / 2, H + Math.sin(t) * q.arch]);
+          }
         p.push([b, H], [b, q.y]);
       } else p.push([a, q.y + q.h], [b, q.y + q.h], [b, q.y]);
       s.holes.push(new THREE.Path(p.map((v) => new THREE.Vector2(...v))));
@@ -1025,7 +1038,7 @@ export function corner(scene, B, G) {
   );
   const list = [],
     gs = [];
-  const all = { ...PLANS, ...PLACES, ...NOGA_PLANS, ...HOMES, ...MIDS },
+  const all = { ...PLANS, ...PLACES, ...NOGA_PLANS, ...HOMES, ...MIDS, ...MARKETS, ...MOSQUES },
     ctx = tileArt(scene);
   for (const id in all) {
     const b = B.find((q) => q[0] === +id);
@@ -1042,10 +1055,7 @@ export function corner(scene, B, G) {
       q.castShadow = q.receiveShadow = true;
       scene.add(q);
     }
-    const o = new THREE.Mesh(mergeGeometries(h.g), wall);
-    o.name = 'real' + id;
-    o.castShadow = o.receiveShadow = true;
-    scene.add(o);
+    const o = split(scene, mergeGeometries(h.g), wall, 'real' + id);
     if (h.gl.length) {
       const p = new THREE.Mesh(mergeGeometries(h.gl), glass);
       p.receiveShadow = true;
