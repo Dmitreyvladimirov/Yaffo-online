@@ -2,8 +2,7 @@
 // colours follow the pictures: Tatosian House at Jerusalem Boulevard 28, the fountain by the Gesher theatre,
 //  the corner house with a turret (panoramio 31, 32) and Hizbon House (PikiWiki 51494, 51496).
 import * as THREE from 'three';
-import { split, slim } from './detail.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { split, slim, Bag } from './detail.js';
 import { std } from './env.js';
 import { REAL, corner } from './corner.js';
 import { settle } from './sights.js';
@@ -47,7 +46,7 @@ const arc = (w, rise, y, n = 10) =>
 
 export class House {
   constructor() {
-    this.g = [];
+    this.g = new Bag();
   }
   at(a, b, c) {
     this.F = new THREE.Matrix4().makeRotationY(Math.atan2(b, c)).setPosition(a.x, 0, a.z);
@@ -55,18 +54,13 @@ export class House {
   }
   push(g, col) {
     this.G?.part(g, this.F);
-    g = g.index ? g.toNonIndexed() : g;
-    g.deleteAttribute('uv');
-    const c = new THREE.Color(col),
-      n = g.attributes.position.count,
-      a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    this.g.push(g.applyMatrix4(this.F));
+    this.g.push(g.applyMatrix4(this.F), col);
   }
   box(x, y, z, a, b, c, col) {
-    this.push(slim(a, b, c).translate(x, y, z), col);
-  }
+    if (a + b + c - Math.min(a, b, c) - Math.max(a, b, c) >= 0.3)
+      this.G?.part(slim(a, b, c).translate(x, y, z), this.F);
+    this.g.box(this.F, x, y, z, a, b, c, col);
+  } // part() leaves out thin bars anyway
   flat(pts, x, y, z, d, col) {
     this.push(new THREE.ExtrudeGeometry(shape(pts), { depth: d, bevelEnabled: false }).translate(x, y, z), col);
   }
@@ -326,7 +320,7 @@ export function houses(scene, B, G, plate) {
       return { x: (ax + bx) / 2, z: (az + bz) / 2, L, nx: (bz - az) / L, nz: -(bx - ax) / L };
     };
   const done = (id, h) => {
-    split(scene, mergeGeometries(h.g), m, 'house' + id);
+    split(scene, h.g.geometry(), m, 'house' + id);
   };
   const T = by(1399);
   if (T) {

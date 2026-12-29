@@ -79,15 +79,129 @@ export function split(scene, g, m, name, { R = 38, M = 95, S = 16 } = {}) {
   lod(2, R, false);
   return o;
 }
+// Collects the parts of a house in three growing arrays (position, normal, colour; not indexed). A house has thousands of bars and slats:
+// a geometry object for each of them, merged at the end, took most of the time in which the houses were built.
+const CO = new Map(),
+  rgb = (col) => {
+    let c = CO.get(col);
+    if (!c) {
+      const k = new THREE.Color(col);
+      CO.set(col, (c = [k.r, k.g, k.b]));
+    }
+    return c;
+  },
+  V = new THREE.Vector3(),
+  NM = new THREE.Matrix3();
+let CUBE = null;
+const SP = new Float32Array(108),
+  SN = new Float32Array(108);
+export class Bag {
+  constructor() {
+    this.n = 0;
+    this.cap = 0;
+    this.p = this.q = this.c = new Float32Array(0);
+  }
+  room(n) {
+    if (this.n + n <= this.cap) return;
+    this.cap = Math.max(this.n + n, this.cap * 2, 6000);
+    for (const k of ['p', 'q', 'c']) {
+      const a = new Float32Array(this.cap * 3);
+      a.set(this[k].subarray(0, this.n * 3));
+      this[k] = a;
+    }
+  }
+  // a finished geometry, with its normals
+  push(g, col) {
+    const a = g.attributes,
+      I = g.index?.array,
+      n = I ? I.length : a.position.count,
+      P = a.position.array,
+      N = a.normal.array,
+      k = rgb(col);
+    this.room(n);
+    let o = this.n * 3;
+    for (let i = 0; i < n; i++, o += 3) {
+      const j = (I ? I[i] : i) * 3;
+      for (let t = 0; t < 3; t++) {
+        this.p[o + t] = P[j + t];
+        this.q[o + t] = N[j + t];
+        this.c[o + t] = k[t];
+      }
+    }
+    this.n += n;
+  }
+  // slim(w, h, d) at x, y, z, moved by the matrix F
+  box(F, x, y, z, w, h, d, col) {
+    let n = bars(w, h, d, SP, SN);
+    if (!n) {
+      if (!CUBE) {
+        const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+        CUBE = [g.attributes.position.array, g.attributes.normal.array];
+      }
+      const [P, N] = CUBE;
+      n = 36;
+      for (let i = 0; i < 108; i += 3) {
+        SP[i] = P[i] * w;
+        SP[i + 1] = P[i + 1] * h;
+        SP[i + 2] = P[i + 2] * d;
+        SN[i] = N[i];
+        SN[i + 1] = N[i + 1];
+        SN[i + 2] = N[i + 2];
+      }
+    }
+    this.room(n);
+    const e = F.elements,
+      m = NM.getNormalMatrix(F).elements,
+      k = rgb(col),
+      p = this.p,
+      q = this.q,
+      c = this.c;
+    let o = this.n * 3;
+    for (let i = 0; i < n * 3; i += 3, o += 3) {
+      const X = SP[i] + x,
+        Y = SP[i + 1] + y,
+        Z = SP[i + 2] + z,
+        a = SN[i],
+        b = SN[i + 1],
+        g = SN[i + 2];
+      p[o] = e[0] * X + e[4] * Y + e[8] * Z + e[12];
+      p[o + 1] = e[1] * X + e[5] * Y + e[9] * Z + e[13];
+      p[o + 2] = e[2] * X + e[6] * Y + e[10] * Z + e[14];
+      V.set(m[0] * a + m[3] * b + m[6] * g, m[1] * a + m[4] * b + m[7] * g, m[2] * a + m[5] * b + m[8] * g).normalize();
+      q[o] = V.x;
+      q[o + 1] = V.y;
+      q[o + 2] = V.z;
+      c[o] = k[0];
+      c[o + 1] = k[1];
+      c[o + 2] = k[2];
+    }
+    this.n += n;
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry(),
+      t = (a) => new THREE.BufferAttribute(a.slice(0, this.n * 3), 3);
+    g.setAttribute('position', t(this.p));
+    g.setAttribute('normal', t(this.q));
+    g.setAttribute('color', t(this.c));
+    return g;
+  }
+}
 // a box without the faces nobody sees: a bar becomes two crossed strips, a thin panel its front, a flat part loses its back. Front: +z
-export function slim(w, h, d) {
+// writes positions and normals to P and N and returns the number of corners, 0 for a full box
+function bars(w, h, d, P, N) {
   const s = Math.min(w, h, d);
-  if (s > 0.1) return new THREE.BoxGeometry(w, h, d);
-  const P = [],
-    N = [],
-    quad = (a, b, c, e, x, y, z) => {
-      P.push(...a, ...b, ...c, ...a, ...c, ...e);
-      for (let i = 0; i < 6; i++) N.push(x, y, z);
+  if (s > 0.1) return 0;
+  let l = 0;
+  const quad = (a, b, c, e, x, y, z) => {
+      for (const v of [a, b, c, a, c, e]) {
+        P[l] = v[0];
+        P[l + 1] = v[1];
+        P[l + 2] = v[2];
+        N[l] = x;
+        N[l + 1] = y;
+        N[l + 2] = z;
+        l += 3;
+      }
     },
     X = w / 2,
     Y = h / 2,
@@ -141,7 +255,13 @@ export function slim(w, h, d) {
     side(X);
     top(-Y);
     top(Y);
-  } else return new THREE.BoxGeometry(w, h, d);
+  } else return 0;
+  return l / 3;
+}
+export function slim(w, h, d) {
+  const P = [],
+    N = [];
+  if (!bars(w, h, d, P, N)) return new THREE.BoxGeometry(w, h, d);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
