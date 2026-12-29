@@ -5,7 +5,7 @@ around it, built from municipal open data and OpenStreetMap, with two looks for
 one city. One looks like an ordinary day. In the other, every street lamp has
 gone out and you are the lamplighter, with a broom.
 
-**[Play in the browser](https://yaffo-online.dmitreyvladimirovic.workers.dev/)**
+**[Play in the browser](https://yaffo-online.walktlv.workers.dev/)**
 
 ![The Lamplighter of Jaffa](docs/cover.jpg)
 
