@@ -1,128 +1,160 @@
-// People get simpler as they get smaller on the screen. The points of a body are shared by all its versions, only the list of triangles
-// is new, so a version costs a few kilobytes. Versions are cut in the game itself, one a frame, the first time somebody needs them:
-// that way sewn clothes, hats and instruments are covered as well, and nothing is added to the download but the cutter (MIT, 68 KB).
+// People get simpler as they get smaller on the screen. The points of a body are shared by all its versions, only the list of triangles is
+// new. The lists are cut beforehand (people-lab/build/thin/) for every body, dress, hat and instrument, and lie in data/thin/; a geometry
+// finds its own by the number of points and triangles and by its size. Whoever is not in the list stays whole: after a change of clothes run the build again.
 // const thin = new Thin(low); then thin.update(cam, height of the drawing in pixels, hero) every frame, before drawing.
 import * as THREE from 'three';
 import { folk } from '../people.js';
+import { WORLD } from '../skin.js';
 
-// how tall somebody is on the screen, in pixels, down to where a version is used; share of the triangles it keeps; how far it may stray, as part of the size
-const STEPS = [
-    [330, 1, 0],
-    [120, 0.34, 0.012],
-    [50, 0.1, 0.05],
-    [0, 0.045, 0.1],
-  ],
-  HERO = [0.36, 0.008],
-  SMALL = 160;
-const cut = new WeakMap(),
-  P = new THREE.Vector3();
-let tool = null;
-
-function simpler(g, keep, err) {
+// how tall somebody is on the screen, in pixels, down to where each version is used: whole, a third, a tenth, a twentieth of the triangles
+const STEPS = [330, 120, 50, 0],
+  SMALL = 160,
+  P = new THREE.Vector3(),
+  made = new WeakMap();
+const load = (n) =>
+  fetch('data/thin/' + n + '.json', { priority: 'low' })
+    .then((r) => {
+      if (!r.ok) throw Error('thin ' + r.status);
+      return r.json();
+    })
+    .then((L) => {
+      const m = new Map();
+      for (const [n, t, b, ...v] of L) {
+        const k = n + ':' + t;
+        m.has(k) ? m.get(k).push({ b, v }) : m.set(k, [{ b, v }]);
+      }
+      return m;
+    });
+// the same outfit cut in another size has as many points, so the nearest box decides
+function find(book, g, t) {
   const p = g.attributes.position,
-    n = p.count,
-    ix = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({ length: n }, (_, i) => i),
-    P3 = new Float32Array(n * 3),
-    A = new Float32Array(n * 5),
-    N = g.attributes.normal,
-    T = g.attributes.uv;
-  for (let i = 0; i < n; i++) {
-    P3[i * 3] = p.getX(i);
-    P3[i * 3 + 1] = p.getY(i);
-    P3[i * 3 + 2] = p.getZ(i);
-    if (N) {
-      A[i * 5] = N.getX(i);
-      A[i * 5 + 1] = N.getY(i);
-      A[i * 5 + 2] = N.getZ(i);
-    }
-    if (T) {
-      A[i * 5 + 3] = T.getX(i);
-      A[i * 5 + 4] = T.getY(i);
+    L = book.get(p.count + ':' + t);
+  if (!L) return null;
+  const b = [9, 9, 9, -9, -9, -9],
+    a = p.array;
+  for (let i = 0; i < a.length; i++) {
+    const c = i % 3;
+    if (a[i] < b[c]) b[c] = a[i];
+    if (a[i] > b[c + 3]) b[c + 3] = a[i];
+  }
+  let best = 0.03,
+    e = null;
+  for (const q of L) {
+    const d = q.b.reduce((s, v, i) => s + Math.abs(v - b[i]), 0);
+    if (d < best) {
+      best = d;
+      e = q;
     }
   }
-  const want = Math.max(24, Math.floor((ix.length / 3) * keep)) * 3;
-  let [out] = tool.simplifyWithAttributes(
-    ix,
-    P3,
-    3,
-    A,
-    5,
-    [0.25, 0.25, 0.25, 0.6, 0.6],
-    null,
-    want,
-    err,
-    keep < 0.2 || !g.attributes.skinIndex ? ['Permissive'] : [],
-  );
+  return e;
+}
+function open(g, s) {
+  const b = atob(s),
+    ix = [];
+  let i = 0,
+    l = 0;
+  const get = () => {
+    let v = 0,
+      m = 1,
+      c;
+    do {
+      c = b.charCodeAt(i++);
+      v += (c & 127) * m;
+      m *= 128;
+    } while (c > 127);
+    return v & 1 ? -(v + 1) / 2 : v / 2;
+  };
+  while (i < b.length) {
+    const x = l + get(),
+      y = x + get(),
+      z = y + get();
+    ix.push(x, y, z);
+    l = x;
+  }
   const q = new THREE.BufferGeometry();
   for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
   q.morphAttributes = g.morphAttributes;
   q.morphTargetsRelative = g.morphTargetsRelative;
   q.boundingSphere = g.boundingSphere;
-  q.setIndex(new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(out) : out, 1));
+  q.setIndex(
+    new THREE.BufferAttribute(g.attributes.position.count < 65536 ? new Uint16Array(ix) : new Uint32Array(ix), 1),
+  );
   return q;
 }
 export class Thin {
   constructor(low) {
     this.low = low;
-    this.full = low ? 600 : STEPS[0][0];
+    this.full = low ? 600 : STEPS[0];
     this.jobs = [];
     this.tick = 0;
-    import('../lib/meshopt_simplifier.js')
-      .then(async (m) => {
-        await m.MeshoptSimplifier.ready;
-        tool = m.MeshoptSimplifier;
-      })
-      .catch((e) => console.warn('people stay whole', e));
   }
-  // the version of a geometry, or null while it waits in line
-  get(g, k, keep, err) {
-    let v = cut.get(g);
-    if (!v) cut.set(g, (v = {}));
+  // the version k of a geometry, or null while it waits in line: one is opened a frame
+  get(book, g, k, t) {
+    let v = made.get(g);
+    if (!v) made.set(g, (v = {}));
     if (v[k] === undefined) {
       v[k] = null;
       this.jobs.push(() => {
-        try {
-          v[k] = simpler(g, keep, err);
-        } catch (e) {
-          v[k] = g;
-          console.warn('thin', e);
-        }
+        const e = v[book.id] === undefined ? (v[book.id] = find(book, g, t)) : v[book.id];
+        v[k] = e ? open(g, e.v[k === 'h' ? 0 : k - 1]) : g;
       });
     }
     return v[k];
   }
-  dress(m, k, keep, err) {
+  dress(book, m, k) {
     let all = true;
     m.traverse((o) => {
       if (!o.isMesh || o.isInstancedMesh || !o.geometry?.attributes.position) return;
       let w = o.userData.whole;
       if (!w || (o.geometry !== w && o.geometry !== o.userData.cut)) w = o.userData.whole = o.geometry; // somebody may have changed clothes
-      if ((w.index ? w.index.count : w.attributes.position.count) / 3 < SMALL) return;
-      const g = k ? this.get(w, k, keep, err) : w;
+      const t = Math.round((w.index ? w.index.count : w.attributes.position.count) / 3);
+      if (t < SMALL) return;
+      const g = k ? this.get(book, w, k, t) : w;
       if (g) o.geometry = o.userData.cut = g;
       else all = false;
     });
     return all;
   }
   update(cam, high, hero) {
-    if (!tool) return;
+    if (!this.asked) {
+      this.asked = true;
+      const on = (n) =>
+        load(n).catch((e) => {
+          console.warn('people stay whole', e);
+          return null;
+        });
+      on(WORLD === 'magic' ? 'magic' : 'real').then((b) => {
+        if (b) {
+          b.id = 'p';
+          this.book = b;
+        }
+      });
+      if (this.low)
+        on('hero').then((b) => {
+          if (b) {
+            b.id = 'q';
+            this.own = b;
+          }
+        });
+    }
     const s = (high / (2 * Math.tan((cam.fov * Math.PI) / 360))) * 1.75,
       t = this.tick++;
-    for (const p of folk) {
-      if ((t + p.nth) % 6) continue;
-      const m = p.m;
-      if (!m.visible || !m.parent) continue;
-      P.setFromMatrixPosition(m.matrixWorld);
-      const px = s / Math.max(0.5, P.distanceTo(cam.position)),
-        was = p.step || 0;
-      let k = STEPS.findIndex((q, i) => px >= (i ? q[0] : this.full));
-      if (k > was && px > (k > 1 ? STEPS[k - 1][0] : this.full) * 0.9) k = k - 1 > was ? k - 1 : was;
-      if (k === was && p.done) continue;
-      p.step = k;
-      p.done = this.dress(m, k, STEPS[k][1], STEPS[k][2]);
-    }
+    if (this.book)
+      for (const p of folk) {
+        if ((t + p.nth) % 6) continue;
+        const m = p.m;
+        if (!m.visible || !m.parent) continue;
+        P.setFromMatrixPosition(m.matrixWorld);
+        const px = s / Math.max(0.5, P.distanceTo(cam.position)),
+          was = p.step || 0;
+        let k = STEPS.findIndex((q, i) => px >= (i ? q : this.full));
+        if (k > was && px > (k > 1 ? STEPS[k - 1] : this.full) * 0.9) k = k - 1 > was ? k - 1 : was;
+        if (k === was && p.done) continue;
+        p.step = k;
+        p.done = this.dress(this.book, m, k);
+      }
     // a phone draws the hero lighter as well
-    if (this.low && hero && t % 30 === 0) this.dress(hero, 'h', ...HERO);
+    if (this.own && hero && t % 30 === 0) this.dress(this.own, hero, 'h');
     this.jobs.shift()?.();
   }
 }

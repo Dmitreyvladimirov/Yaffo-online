@@ -9,7 +9,7 @@ import { StreetSound } from '../radio/street.js';
 import { Square, plant } from './square.js';
 import * as THREE from 'three';
 import { Env, U } from './env.js';
-import { buildCity, INSIDE, cull, pack } from './city.js';
+import { buildCity, INSIDE, cull, pack, watch } from './city.js';
 import { openShops } from './shopfront.js';
 import { Person, Crowd, loadPeople } from './people.js';
 import { makeHero } from './walker/walker.js';
@@ -2210,6 +2210,7 @@ async function boot() {
   frame(performance.now());
   warm.finish(pos).then(() => {
     pack();
+    watch(scene);
     faces.load();
   });
   bar(1);

@@ -304,7 +304,6 @@ export class Cloak {
         const o = new THREE.Mesh(geo, mt);
         o.position.set(x, y, z);
         o.rotation.x = rx;
-        o.castShadow = true;
         this.hd.add(o);
         return o;
       };

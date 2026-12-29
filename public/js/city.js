@@ -852,6 +852,64 @@ export const cull = (p, yaw = 0) => {
     m.castShadow = d < 64 && !m.userData.dyn;
   }
 };
+// Sets of copies that are spread over the city or move about are one object for the renderer, which sent all of them to the graphics card
+// even when none was in the picture: trams at the other end of the line, railings of the harbour, owls behind the player.
+// Each camera, also the one of the small shadow map, now looks first whether at least one copy is in its view.
+const FR = new THREE.Frustum(),
+  PV = new THREE.Matrix4(),
+  BS = new THREE.Sphere();
+let lastCam = null,
+  lastPV = new Float64Array(16);
+function glance(r, s, cam) {
+  PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  if (cam !== lastCam || PV.elements.some((v, i) => v !== lastPV[i])) {
+    lastCam = cam;
+    lastPV.set(PV.elements);
+    FR.setFromProjectionMatrix(PV);
+  }
+  const A = this.instanceMatrix.array,
+    g = this.userData.reach;
+  for (let i = 0; i < this.count; i++) {
+    const k = i * 16;
+    BS.center.set(A[k + 12], A[k + 13], A[k + 14]);
+    BS.radius =
+      g *
+        Math.max(
+          Math.hypot(A[k], A[k + 1], A[k + 2]),
+          Math.hypot(A[k + 4], A[k + 5], A[k + 6]),
+          Math.hypot(A[k + 8], A[k + 9], A[k + 10]),
+        ) +
+      1.5;
+    if (FR.intersectsSphere(BS)) return;
+  }
+  this.userData.all = this.count;
+  this.count = 0;
+}
+function back() {
+  if (this.userData.all) {
+    this.count = this.userData.all;
+    this.userData.all = 0;
+  }
+}
+export const watch = (scene) => {
+  for (const o of scene.children) {
+    if (
+      !o.isInstancedMesh ||
+      o.frustumCulled ||
+      o.userData.reach ||
+      o.matrixWorld.elements[12] ||
+      o.matrixWorld.elements[0] !== 1
+    )
+      continue;
+    const g = o.geometry,
+      n = (g.index ? g.index.count : g.attributes.position.count) / 3;
+    if (n * o.instanceMatrix.count < 3000) continue;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    o.userData.reach = g.boundingSphere.center.length() + g.boundingSphere.radius;
+    o.onBeforeRender = glance;
+    o.onAfterRender = back;
+  }
+};
 const inside = (r, x, z) => {
   let c = false;
   for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
