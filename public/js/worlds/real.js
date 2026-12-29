@@ -1,16 +1,18 @@
 // The ordinary look: Jaffa as in life, by day first.
 import * as THREE from 'three';
-import { Person } from '../people.js';
+import { CAST, FEW, RIDERS, IN_TRAM, Passer, loadPassers } from './real/passers.js';
 import { Sparks } from '../fx.js';
 import * as cars from './real/cars.js';
 import { materials, times, sky, skyUniforms, grade } from './real/look.js';
 import { hull, SKIN } from './real/tram.js';
 import { Saloon } from './real/saloon.js';
 import { Life } from './real/life.js';
+import { beds } from './real/median.js';
+import { goods, poster } from './real/goods.js';
 // this look has no lamps to light, no spells, no broom and no waltz: their buttons stay away
 {
   const s = document.createElement('style');
-  s.textContent = '#q,#again,#spells,#broom,#radio,#dot,#tgt{display:none!important}';
+  s.textContent = '#q,#again,#spells,#broom,#dot,#tgt{display:none!important}';
   document.head.append(s);
 }
 const text = {
@@ -36,23 +38,7 @@ const text = {
   },
 };
 const none = () => {};
-const BODY = [
-  'Female_Adult_02',
-  'Male_Adult_05',
-  'Female_Adult_10',
-  'Male_Adult_15',
-  'Male_Adult_09',
-  'Female_Adult_06',
-  'Male_Adult_19',
-  'Business_Female_01',
-  'Male_Adult_06',
-  'Female_Adult_08',
-  'Female_Adult_03',
-  'Male_Adult_04',
-  'Female_Adult_05',
-  'Male_Adult_12',
-  'Male_Adult_16',
-];
+await loadPassers();
 class Magic {
   constructor(scene) {
     this.fx = new Sparks(scene);
@@ -104,6 +90,9 @@ export default {
   name: 'real',
   dark: false,
   plain: true,
+  beds,
+  goods,
+  poster,
   text,
   Magic,
   Hero,
@@ -141,18 +130,14 @@ export default {
     build() {}
   },
   people: {
-    ORDER: BODY,
-    CAST: Object.fromEntries(BODY.map((b) => [b, { b }])),
-    NAMES: Object.fromEntries(BODY.map((b) => [b, ['Passer-by', 'Прохожий']])),
-    LOWCAST: new Set(BODY.slice(0, 9)),
-    ALLCAST: new Set(BODY),
-    RIDERS: ['Male_Adult_05', 'Business_Female_01', 'Male_Adult_12', 'Male_Adult_04', 'Male_Adult_09'],
-    IN_TRAM: BODY.slice(0, 9),
+    ORDER: CAST,
+    CAST: Object.fromEntries(CAST.map((b) => [b, { b }])),
+    NAMES: Object.fromEntries(CAST.map((b) => [b, ['Passer-by', 'Прохожий']])),
+    LOWCAST: new Set(FEW),
+    ALLCAST: new Set(CAST),
+    RIDERS,
+    IN_TRAM,
     quality: none,
-    dressed: (scene, id, slow) => {
-      const p = new Person(scene, id, slow);
-      p.cast = id;
-      return p;
-    },
+    dressed: (scene, id, slow) => new Passer(scene, id, slow),
   },
 };

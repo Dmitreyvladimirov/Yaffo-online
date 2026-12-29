@@ -34,7 +34,7 @@ const wall = (n, size, amt, bump, when, peel = 0.8, soft = 0) => ({
 const PAVERS = `{ vec2 p=(cameraPosition+vFogW).xz; float dq=length(vFogW), fa=1.-smoothstep(9.,30.,dq); vec2 q=mat2(.995,.1,-.1,.995)*p/vec2(.2,.1); q.x+=.5*mod(floor(q.y),2.); vec2 i=floor(q), f=abs(fract(q)-.5); vec2 wd=fwidth(q); float jx=smoothstep(.5-.018-wd.x,.5-.008,f.x), jy=smoothstep(.5-.036-wd.y,.5-.015,f.y), j=max(jx,jy)*(1.-smoothstep(.25,.7,max(wd.x,wd.y))); float h=lh(i*.0137+.31), h2=lh(i.yx*.0171+.77); vec3 tone=mix(vec3(1.),mix(vec3(.80,.80,.82),vec3(1.16,1.06,.92),h),.85)*(.9+.2*h2); diffuseColor.rgb*=mix(vec3(1.),tone,1.-smoothstep(.4,1.2,max(wd.x,wd.y)))*(1.-.34*j); gD*=.6; }`,
   pav = (l) => ({ ...l, color: l.color + PAVERS });
 // the boulevard since the tram: dark basalt blocks with pale stone bands along and across it; bx = metres from the middle, bz = along
-const BLVD = `{ vec2 p=(cameraPosition+vFogW).xz; float bz=p.y+300., bx=(p.x-116.9+bz*.1155)*.9934, on=1.-smoothstep(27.,27.5,abs(bx)); if(on>0.){ float s=bz*1.0066; vec2 q=vec2(s,bx)/vec2(.4,.2); q.x+=.5*mod(floor(q.y),2.); vec2 i=floor(q),f=abs(fract(q)-.5), wd=fwidth(q); float fd=1.-smoothstep(.3,.9,max(wd.x,wd.y)); float j=max(smoothstep(.5-.012-wd.x,.5-.004,f.x),smoothstep(.5-.024-wd.y,.5-.008,f.y))*fd; float h=lh(i*.0137+.31), h2=lh(i.yx*.0171+.77); vec3 c=vec3(.122,.112,.102)*mix(1.,.72+.5*h+.12*h2,fd)*(1.+gD.b*1.5); c*=mix(vec3(1.),vec3(1.12,1.02,.92),step(.86,h2)*fd);
+const BLVD = `{ vec2 p=(cameraPosition+vFogW).xz; float bz=p.y+300., bx=(p.x-116.9+bz*.1155)*.9934, on=1.-smoothstep(27.,27.5,abs(bx)); if(on>0.){ float s=bz*1.0066; float md=step(abs(bx),6.2); vec2 q=vec2(s,bx)/mix(vec2(.4,.2),vec2(.5,.3),md); q.x+=.5*mod(floor(q.y),2.); vec2 i=floor(q),f=abs(fract(q)-.5), wd=fwidth(q); float fd=1.-smoothstep(.3,.9,max(wd.x,wd.y)); float j=max(smoothstep(.5-.012-wd.x,.5-.004,f.x),smoothstep(.5-.024-wd.y,.5-.008,f.y))*fd; float h=lh(i*.0137+.31), h2=lh(i.yx*.0171+.77); vec3 c=mix(vec3(.15,.138,.125),vec3(.205,.186,.163),md)*mix(1.,.72+.5*h+.12*h2,fd)*(1.+gD.b*1.5); c*=mix(vec3(1.),vec3(1.12,1.02,.92),step(.86,h2)*fd);
   float w=max(fwidth(bx),fwidth(s)), band=max(1.-smoothstep(.2,.2+w,abs(abs(bx)-11.2)),1.-smoothstep(.2,.2+w,abs(fract(s/14.4)-.5)*14.4)); vec3 pale=vec3(.30,.275,.225)*(.85+.3*lh(floor(vec2(s,bx)*2.5)))*(1.+gD.b*1.4); c=mix(c,pale,band); c*=1.-.45*j; float di=ln(p*.31)*.6+ln(p*1.7)*.4; c*=.82+.34*di; c*=1.-.35*smoothstep(.955,.97,ln(p*8.)); diffuseColor.rgb=mix(diffuseColor.rgb,c,on); } }`,
   blvd = (l) => ({ ...l, color: l.color + BLVD });
 const LOOK = {
@@ -54,8 +54,8 @@ const LOOK = {
     emissive: 'totalEmissiveRadiance*=.6;',
   },
   wares: { color: 'if(uNight>-1.) discard;' },
-  'ground-bed': flat('slab', 5.2, 'vec3(.21,.205,.195)', 2.6, 0.9),
-  'ground-cycle': flat('asphalt', 3.1, 'vec3(.05,.05,.053)', 1.6, 0.9),
+  'ground-bed': flat('asphalt', 1.6, 'vec3(.23,.118,.058)', 2.2, 2.2),
+  'ground-cycle': flat('asphalt', 3.1, 'vec3(.128,.107,.088)', 1.6, 0.9),
   'ground-paint': {
     uniforms: { uDet: tex('asphalt') },
     fHead: 'uniform sampler2D uDet; ' + DET,
@@ -86,7 +86,7 @@ const LOOK = {
     rough: 'roughnessFactor=1.;',
     color:
       '{ float l=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.9)*vec3(.55,.72,.38); }',
-    emissive: 'totalEmissiveRadiance*=vec3(.42,.5,.3);',
+    emissive: 'totalEmissiveRadiance*=vec3(.8,.9,.4);',
   },
   far3: {
     color:
@@ -96,7 +96,7 @@ const LOOK = {
   // shops by day: dark glass, goods on shelves behind it, the street mirrored on top
   realglass: {
     color: 'diffuseColor.rgb=vec3(.012);',
-    emissive: `{ totalEmissiveRadiance*=.35; if(vR.y>.5){ vec2 g=vU*vec2(17.,9.)+floor(vR.x*37.); vec2 i=floor(g),f=fract(g); float a=gh(i.x+i.y*7.3), b=gh(i.x*3.1+i.y); vec3 k=.5+.5*cos(6.28*(b+vec3(0.,.18,.36))); k=mix(vec3(dot(k,vec3(.33))),k,.4); float in1=step(.08,f.x)*step(f.x,.55+.4*a)*step(f.y,.35+.5*b)*step(.25,a)*step(vU.y,.72); totalEmissiveRadiance+=(k*.05*in1+vec3(.022,.02,.017))*(.45+.75*vU.y)*(1.-uNight); } vec3 cr=reflect(normalize(vFogW),(vec4(normal,0.)*viewMatrix).xyz); totalEmissiveRadiance+=mix(vec3(.10,.095,.085)*(.4+.6*smoothstep(-.3,.0,cr.y)),skyAt(cr),smoothstep(.12,.3,cr.y))*.09*(1.-uNight); }`,
+    emissive: `{ totalEmissiveRadiance*=.35; if(vR.y<.5){ float g0=gh(vR.x*5.); totalEmissiveRadiance+=mix(vec3(.02,.028,.032),vec3(.11,.19,.25),g0*g0)*(.55+.6*vU.y)*(1.-uNight); } if(vR.y>.5){ vec2 g=vU*vec2(17.,9.)+floor(vR.x*37.); vec2 i=floor(g),f=fract(g); float a=gh(i.x+i.y*7.3), b=gh(i.x*3.1+i.y); vec3 k=.5+.5*cos(6.28*(b+vec3(0.,.18,.36))); k=mix(vec3(dot(k,vec3(.33))),k,.4); float in1=step(.08,f.x)*step(f.x,.55+.4*a)*step(f.y,.35+.5*b)*step(.25,a)*step(vU.y,.72); totalEmissiveRadiance+=(k*.05*in1+vec3(.022,.02,.017))*(.45+.75*vU.y)*(1.-uNight); } vec3 cr=reflect(normalize(vFogW),(vec4(normal,0.)*viewMatrix).xyz); totalEmissiveRadiance+=mix(vec3(.10,.095,.085)*(.4+.6*smoothstep(-.3,.0,cr.y)),skyAt(cr),smoothstep(.12,.3,cr.y))*.09*(1.-uNight); }`,
   },
 };
 
@@ -105,10 +105,16 @@ for (const h of [96, 125, 90, 52, 78, 82, 95, 35]) LOOK['far3' + h] = LOOK.far3;
 LOOK.lamp2 = {
   color: 'diffuseColor.rgb=mix(vec3(.42,.43,.42),diffuseColor.rgb*vec3(.95,1.25,1.6),smoothstep(0.,.25,uNight));',
 };
+LOOK.spill = { color: 'diffuseColor.a*=uNight;' };
 LOOK.halo2 = { color: 'diffuseColor.a*=smoothstep(.1,.9,uNight)*.6;' };
 for (const k of ['beam', 'beacon', 'bbeam', 'skylan', 'bfire']) LOOK[k] = { color: 'if(uNight>-1.) discard;' };
 LOOK.leaf3.color =
-  '{ float l=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.9)*vec3(.44,.6,.3); }';
+  '{ float l=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.9)*vec3(.72,.92,.4); }';
+// trunks along the boulevard are whitewashed up to the fork, worn and with dark knots; palms in the middle keep their bark
+LOOK.wood3 = {
+  fHead: DET.slice(DET.indexOf('float lh')),
+  color: `{ vec3 p=cameraPosition+vFogW; float bx=abs(p.x-116.9+(p.z+300.)*.1155), on=(1.-smoothstep(6.4,6.6,bx))*step(2.75,bx); float n=ln(p.xz*3.+p.y*2.1)*.5+ln(vec2(p.x+p.z,p.y)*vec2(7.,2.3))*.5; float t=on*(1.-smoothstep(2.6,4.6,p.y+n*1.4)); float pm=1.-smoothstep(2.4,2.6,bx); float rg=.5+.5*sin(p.y*21.+n*7.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.185,.155)*(.55+.55*n+.22*rg),pm*.85); vec3 g=vec3(.47,.45,.41)*(.62+.6*n); g=mix(g,vec3(.13,.11,.09),smoothstep(.70,.80,ln(vec2(p.x+p.z,p.y)*vec2(3.1,2.2)+4.))*.7); diffuseColor.rgb=mix(diffuseColor.rgb,g,t*.85); }`,
+};
 export const materials = LOOK;
 
 // light: a clear morning, the hour before sunset, a street-lit night
@@ -117,10 +123,10 @@ export const times = {
     az: 104,
     el: 44,
     sun: '#ffe3bd',
-    sunI: 6.0,
-    hs: '#d9dcd8',
-    hg: '#c2b196',
-    hI: 0.95,
+    sunI: 5.8,
+    hs: '#e2ddd0',
+    hg: '#c9b596',
+    hI: 2.9,
     top: '#5c86b4',
     mid: '#97b6cf',
     low: '#d6dcda',
@@ -129,7 +135,7 @@ export const times = {
     sh: '#d8d4cc',
     fd: 0.0013,
     night: 0,
-    exp: 0.82,
+    exp: 0.79,
     stars: 0,
     ray: 0.07,
   },
@@ -160,7 +166,7 @@ export const times = {
     sunI: 0.7,
     hs: '#8b93a6',
     hg: '#8a7860',
-    hI: 1.9,
+    hI: 3.1,
     top: '#0b111f',
     mid: '#1b2435',
     low: '#4a4238',

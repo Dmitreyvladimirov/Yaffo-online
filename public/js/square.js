@@ -1,5 +1,6 @@
 // Clock Square after photographs: the low stone platform around the tower, garlands from the tower to the street lamps,
 // rough stone cubes along the kerb, date palms, a flower bed, people who stop to talk, and pigeons that fly up when somebody walks into them.
+import { stone } from './stone.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, patch } from './env.js';
@@ -71,15 +72,9 @@ export class Square {
         }
       return s;
     };
-    const stone = std(
+    const paved = std(
       { color: '#cbb591', roughness: 0.93 },
-      {
-        ...WALL,
-        key: 'platform',
-        color:
-          WALL.color +
-          ' { vec3 kp=cameraPosition+vFogW; vec3 pn=abs(normalize(cross(dFdx(kp),dFdy(kp)))); vec2 g=pn.y>.6?kp.xz*vec2(1.15,1.7):vec2((kp.x+kp.z)*1.5,kp.y/.17); g.x+=floor(g.y)*.37; vec2 f=fract(g), w=fwidth(g); float j=1.-smoothstep(.2,.7,max(w.x,w.y)), l=max(1.-smoothstep(.03,.06,min(f.x,1.-f.x)),1.-smoothstep(.04,.08,min(f.y,1.-f.y))), h=fract(sin(dot(floor(g),vec2(12.9,78.2)))*437.5); diffuseColor.rgb*=(.86+.26*h)*(1.-.34*l*j); }',
-      },
+      stone('rough', { size: 2.2, relief: 0.8, key: 'pl', at: [C.x, C.z], foot: -2 }),
     );
     const slab = (q, y0, y1) => {
       const g = new THREE.ExtrudeGeometry(shape(q), {
@@ -92,7 +87,7 @@ export class Square {
       })
         .rotateX(-Math.PI / 2)
         .translate(0, y0, 0);
-      const m = new THREE.Mesh(g, stone);
+      const m = new THREE.Mesh(g, paved);
       m.castShadow = m.receiveShadow = true;
       scene.add(m);
     };

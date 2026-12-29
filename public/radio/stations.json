@@ -1,0 +1,734 @@
+{
+"stations": [
+{
+"id": "mix",
+"name": {
+"en": "Diggin’ Jaffa",
+"ru": "Записи из Яффо"
+},
+"about": {
+"en": "DJ mixes from Tel Aviv: vinyl of the 60s and 70s, Mixcloud",
+"ru": "Диджеи Тель-Авива: винил 60–70-х, плеер Mixcloud"
+},
+"color": "#ffb14d"
+},
+{
+"id": "ya",
+"name": {
+"en": "Ya Habibi TV",
+"ru": "Хиты с YouTube"
+},
+"about": {
+"en": "Hebrew, Arabic and English hits, official YouTube videos",
+"ru": "Известные песни на иврите, арабском и английском, официальные ролики YouTube"
+},
+"color": "#ff5a5f"
+},
+{
+"id": "mizrachit",
+"name": {
+"en": "100% Mizrachit",
+"ru": "100% Mizrachit"
+},
+"about": {
+"en": "Live: Mizrahi music",
+"ru": "Прямой эфир: мизрахи"
+},
+"color": "#ff9e6b",
+"live": "https://gb25.streamgates.net/radios-audio/100Mizrachit/icecast.audio",
+"site": "https://digital.100fm.co.il/",
+"by": "Radios 100FM"
+},
+{
+"id": "fm100",
+"name": {
+"en": "Radios 100FM",
+"ru": "Radios 100FM"
+},
+"about": {
+"en": "Live: dance and pop, Tel Aviv",
+"ru": "Прямой эфир: танцевальное и поп, Тель-Авив"
+},
+"color": "#5fd0ff",
+"live": "https://cdn.cybercdn.live/Radios_100FM/Audio/icecast.audio",
+"site": "https://www.100fm.co.il/",
+"by": "Radios 100FM"
+},
+{
+"id": "kz",
+"name": {
+"en": "KZRadio",
+"ru": "KZRadio"
+},
+"about": {
+"en": "Live: independent station, Tel Aviv",
+"ru": "Прямой эфир: независимая станция, Тель-Авив"
+},
+"color": "#b9e26b",
+"live": "https://kzradio.mediacast.co.il/kzradio_live/kzradio/icecast.audio",
+"site": "https://www.kzradio.net/",
+"by": "KZRadio"
+},
+{
+"id": "fm102",
+"name": {
+"en": "Radio Tel Aviv 102FM",
+"ru": "Radio Tel Aviv 102FM"
+},
+"about": {
+"en": "Live: city station, songs and talk",
+"ru": "Прямой эфир: городская станция, песни и разговоры"
+},
+"color": "#59c3c3",
+"live": "https://102.livecdn.biz/102fm_aac",
+"site": "https://102fm.co.il/",
+"by": "Radio Tel Aviv 102FM"
+},
+{
+"id": "ashams",
+"name": {
+"en": "Radio Ashams",
+"ru": "Radio Ashams"
+},
+"about": {
+"en": "Live: Arabic station from Nazareth",
+"ru": "Прямой эфир: арабская станция из Назарета"
+},
+"color": "#8f7bff",
+"live": "https://cdna.streamgates.net/Ashams/Live/icecast.audio",
+"site": "https://www.ashams.com/",
+"by": "Radio Ashams"
+},
+{
+"id": "folk",
+"name": {
+"en": "Shuk Live",
+"ru": "Шук Live"
+},
+"about": {
+"en": "Live bands: Turkish, Balkan, klezmer",
+"ru": "Живые ансамбли: турецкое, балканское, клезмер"
+},
+"color": "#e2574c"
+},
+{
+"id": "magic",
+"name": {
+"en": "Lamplighter Radio",
+"ru": "Радио Фонарщика"
+},
+"about": {
+"en": "The magical city: orchestral fantasy and waltzes",
+"ru": "Волшебный город: сказочный оркестр и вальсы"
+},
+"color": "#ffd66b",
+"lead": [
+"magic-03",
+"magic-05"
+]
+}
+],
+"tracks": [
+{
+"id": "folk-01",
+"st": "folk",
+"t": "Uskudara Gideriken",
+"by": "Turku, Nomads of the Silk Road",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0/",
+"src": "https://freemusicarchive.org/music/Turku_Nomads_of_the_Silk_Road/Alleys_of_Istanbul/01_-Uskudara_Gideriken/",
+"len": 191.2
+},
+{
+"id": "folk-02",
+"st": "folk",
+"t": "Rampi Rampi",
+"by": "Turku, Nomads of the Silk Road",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0/",
+"src": "https://freemusicarchive.org/music/Turku_Nomads_of_the_Silk_Road/Alleys_of_Istanbul/05_-Rampi_Rampi/",
+"len": 235.8
+},
+{
+"id": "folk-03",
+"st": "folk",
+"t": "Fidayda",
+"by": "Turku, Nomads of the Silk Road",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0/",
+"src": "https://freemusicarchive.org/music/Turku_Nomads_of_the_Silk_Road/Nomads_of_the_Silk_Road/02_Fidayda/",
+"len": 277.3
+},
+{
+"id": "folk-04",
+"st": "folk",
+"t": "Drum Solo",
+"by": "Turku, Nomads of the Silk Road",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0/",
+"src": "https://freemusicarchive.org/music/Turku_Nomads_of_the_Silk_Road/Alleys_of_Istanbul/09_-Drum_Solo/",
+"len": 153.2
+},
+{
+"id": "folk-05",
+"st": "folk",
+"t": "Mastoom Mastoom Asmar Asmar",
+"by": "Turku, Nomads of the Silk Road",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0/",
+"src": "https://freemusicarchive.org/music/Turku_Nomads_of_the_Silk_Road/Alleys_of_Istanbul/Mastoom_Mastoom___Asmar_AsmarMP3/",
+"len": 240.7
+},
+{
+"id": "folk-06",
+"st": "folk",
+"t": "Harman Dali",
+"by": "Turku, Nomads of the Silk Road",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0/",
+"src": "https://freemusicarchive.org/music/Turku_Nomads_of_the_Silk_Road/Alleys_of_Istanbul/12_-Harman_Dali/",
+"len": 116.2
+},
+{
+"id": "folk-07",
+"st": "folk",
+"t": "Freylakhs fun der Khupe",
+"by": "Dan Wielunski / South of Delancey",
+"y": "",
+"lic": "CC BY 2.5",
+"url": "https://creativecommons.org/licenses/by/2.5/",
+"src": "https://archive.org/details/DanWielunskiFreylakhsfunderKhupe",
+"len": 217.8
+},
+{
+"id": "folk-08",
+"st": "folk",
+"t": "Lachaim",
+"by": "Kevin MacLeod",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0/",
+"src": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100412",
+"len": 209.5
+},
+{
+"id": "folk-09",
+"st": "folk",
+"t": "Balkan Gypsy Party",
+"by": "John Bartmann",
+"y": "",
+"lic": "CC0 1.0",
+"url": "https://creativecommons.org/publicdomain/zero/1.0/",
+"src": "https://freemusicarchive.org/music/John_Bartmann/Public_Domain_Soundtrack_Music_Album_One/balkan-gypsy-party/",
+"len": 177.0
+},
+{
+"id": "folk-10",
+"st": "folk",
+"t": "Klezmer Kowboy",
+"by": "Toby Darling",
+"y": "",
+"lic": "CC BY 3.0",
+"url": "https://creativecommons.org/licenses/by/3.0/",
+"src": "https://archive.org/details/jamendo-353445",
+"len": 234.0
+},
+{
+"id": "magic-01",
+"st": "magic",
+"t": "Fairy Waltz",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/fairy-waltz/",
+"len": 159.2
+},
+{
+"id": "magic-02",
+"st": "magic",
+"t": "The Hidden Diamonds",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/the-hidden-diamonds/",
+"len": 179.0
+},
+{
+"id": "magic-03",
+"st": "magic",
+"t": "Ways of the Wizard",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/ways-of-the-wizard/",
+"len": 130.7
+},
+{
+"id": "magic-05",
+"st": "magic",
+"t": "All Kinds of Magic",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/all-kinds-of-magic/",
+"len": 131.6
+},
+{
+"id": "magic-09",
+"st": "magic",
+"t": "A Strange Land of Wonder",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/whispers-of-the-forest/a-strange-land-of-wonder/",
+"len": 123.9
+},
+{
+"id": "magic-10",
+"st": "magic",
+"t": "Riddle of the Old Library",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/whispers-of-the-forest/riddle-of-the-old-library/",
+"len": 144.6
+},
+{
+"id": "magic-11",
+"st": "magic",
+"t": "The View from the Castle",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/whispers-of-the-forest/the-view-from-the-castle/",
+"len": 273.0
+},
+{
+"id": "magic-12",
+"st": "magic",
+"t": "Whispers of the Forest",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/whispers-of-the-forest/whispers-of-the-forest/",
+"len": 157.8
+},
+{
+"id": "magic-13",
+"st": "magic",
+"t": "Willow Grove",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/whispers-of-the-forest/willow-grove/",
+"len": 207.5
+},
+{
+"id": "magic-14",
+"st": "magic",
+"t": "The Oracle",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/whispers-of-the-forest/the-oraclemp3/",
+"len": 145.3
+},
+{
+"id": "magic-15",
+"st": "magic",
+"t": "The Standing Stones",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/whispers-of-the-forest/the-standing-stones/",
+"len": 112.2
+},
+{
+"id": "magic-16",
+"st": "magic",
+"t": "Misty Ridge",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/whispers-of-the-forest/misty-ridge/",
+"len": 154.6
+},
+{
+"id": "magic-17",
+"st": "magic",
+"t": "The Wizards Hideaway",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magic-you-can-believe-in/the-wizards-hideaway/",
+"len": 119.1
+},
+{
+"id": "magic-18",
+"st": "magic",
+"t": "Spellcraft",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magic-you-can-believe-in/spellcraft/",
+"len": 114.0
+},
+{
+"id": "magic-19",
+"st": "magic",
+"t": "The Sorcerer",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magic-you-can-believe-in/the-sorcerer-2/",
+"len": 198.3
+},
+{
+"id": "magic-20",
+"st": "magic",
+"t": "The Storyteller",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magic-you-can-believe-in/the-storyteller-1/",
+"len": 277.4
+},
+{
+"id": "magic-21",
+"st": "magic",
+"t": "Magic you can Believe in",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magic-you-can-believe-in/magic-you-can-believe-in/",
+"len": 190.5
+},
+{
+"id": "magic-22",
+"st": "magic",
+"t": "In the Land of Make Believe",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magic-you-can-believe-in/in-the-land-of-make-believe/",
+"len": 119.1
+},
+{
+"id": "magic-23",
+"st": "magic",
+"t": "Finding Mithral",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magic-you-can-believe-in/finding-mithral/",
+"len": 126.2
+},
+{
+"id": "magic-24",
+"st": "magic",
+"t": "Citadel",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magic-you-can-believe-in/citadel-2/",
+"len": 169.9
+},
+{
+"id": "magic-25",
+"st": "magic",
+"t": "A Thousand Dreams",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magic-you-can-believe-in/a-thousand-dreams/",
+"len": 137.7
+},
+{
+"id": "magic-26",
+"st": "magic",
+"t": "A World We've Never Seen",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magic-you-can-believe-in/a-world-weve-never-seen/",
+"len": 173.9
+},
+{
+"id": "magic-27",
+"st": "magic",
+"t": "Whispers of Moss Wood",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magic-you-can-believe-in/whispers-of-moss-woodmp3/",
+"len": 146.9
+},
+{
+"id": "magic-28",
+"st": "magic",
+"t": "Fairy Dust",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/fairy-dust/",
+"len": 116.5
+},
+{
+"id": "magic-29",
+"st": "magic",
+"t": "Magic In the Air",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/magic-in-the-air/",
+"len": 111.9
+},
+{
+"id": "magic-30",
+"st": "magic",
+"t": "The Magic Tree",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/the-magic-tree/",
+"len": 100.3
+},
+{
+"id": "magic-31",
+"st": "magic",
+"t": "World Of Illusion",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/world-of-illusion/",
+"len": 120.9
+},
+{
+"id": "magic-32",
+"st": "magic",
+"t": "Magical Storytime",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/magical-storytime/",
+"len": 100.4
+},
+{
+"id": "magic-33",
+"st": "magic",
+"t": "The Apothecarys Tale",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/mystery-of-the-moorland/the-apothecarys-tale/",
+"len": 145.5
+},
+{
+"id": "magic-34",
+"st": "magic",
+"t": "Waltz of the Crystal Pavilion",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/beautiful-worlds/waltz-of-the-crystal-pavilion/",
+"len": 132.8
+},
+{
+"id": "magic-35",
+"st": "magic",
+"t": "The Magic Teapot",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/beautiful-worlds/the-magic-teapot/",
+"len": 149.0
+},
+{
+"id": "magic-36",
+"st": "magic",
+"t": "The Lights of the Village",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/beautiful-worlds/the-lights-of-the-village/",
+"len": 321.5
+},
+{
+"id": "magic-37",
+"st": "magic",
+"t": "Castle in the Mist",
+"by": "Geoff Harvey (Purple Planet Music)",
+"y": "",
+"lic": "CC BY 4.0",
+"url": "https://creativecommons.org/licenses/by/4.0",
+"src": "https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/beautiful-worlds/castle-in-the-mist/",
+"len": 100.6
+},
+{
+"id": "magic-00",
+"st": "magic",
+"t": "The Lamplighter's Waltz",
+"by": "Own piece of this project (build/music/theme.py)",
+"y": "",
+"lic": "Own work",
+"url": "",
+"src": "",
+"len": 205.7
+}
+],
+"youtube": [
+{
+"id": "nMQw29nfzpg",
+"lang": "he",
+"by": "Omer Adam feat. Arisa",
+"t": "Tel Aviv"
+},
+{
+"id": "g3bjZlmsb4A",
+"lang": "ar",
+"by": "A-WA",
+"t": "Habib Galbi"
+},
+{
+"id": "CziHrYYSyPc",
+"lang": "en",
+"by": "Netta",
+"t": "Toy"
+},
+{
+"id": "Y_OLslE3bX8",
+"lang": "he",
+"by": "Static & Ben El",
+"t": "Tudo Bom"
+},
+{
+"id": "6fCBSQjpH8U",
+"lang": "ar",
+"by": "Nancy Ajram",
+"t": "Ya Tabtab"
+},
+{
+"id": "Xz0I_O537mk",
+"lang": "en",
+"by": "Lola Marsh",
+"t": "Wishing Girl"
+},
+{
+"id": "oVOB0tJoIE8",
+"lang": "he",
+"by": "Arik Einstein",
+"t": "Ani ve Ata"
+},
+{
+"id": "KLJA-srM_yM",
+"lang": "ar",
+"by": "Amr Diab",
+"t": "Nour El Ein"
+},
+{
+"id": "enk4vUjbjik",
+"lang": "en",
+"by": "Noga Erez",
+"t": "End of the Road"
+},
+{
+"id": "kmW2yAYhMmM",
+"lang": "he",
+"by": "The Idan Raichel Project",
+"t": "Mimaamakim"
+},
+{
+"id": "SwsBbHv34pg",
+"lang": "ar",
+"by": "Nasrin Kadri",
+"t": "Albi Maak"
+},
+{
+"id": "EortMu-_gQ0",
+"lang": "he",
+"by": "Kaveret",
+"t": "Yo Ya (live, 1973)"
+},
+{
+"id": "YRom6y1E8p8",
+"lang": "en",
+"by": "Asaf Avidan & the Mojos",
+"t": "One Day / Reckoning Song"
+}
+],
+"mixcloud": [
+{
+"key": "/uriwertheim/radio-trip-diggin-jaffa-tel-aviv-vol1/",
+"by": "Uri Wertheim",
+"t": "Diggin’ Jaffa-Tel-Aviv vol. 1"
+},
+{
+"key": "/uriwertheim/radio-trip-diggin-jaffa-tel-aviv-vol2/",
+"by": "Uri Wertheim",
+"t": "Diggin’ Jaffa Tel Aviv vol. 2"
+},
+{
+"key": "/uriwertheim/turkish-hits-on-israeli-vinyl/",
+"by": "Uri Wertheim",
+"t": "Turkish Hits on Israeli Vinyl"
+},
+{
+"key": "/uriwertheim/radio-trip-diggin-deeper/",
+"by": "Uri Wertheim",
+"t": "Diggin’ Deeper"
+},
+{
+"key": "/tederfm/jam-is-cool-maghreb-jazz-super-group-151218/",
+"by": "TEDER.FM",
+"t": "Maghreb Jazz Super-Group, live"
+},
+{
+"key": "/tederfm/the-mechanism-sefi-zisling-160119/",
+"by": "TEDER.FM",
+"t": "The Mechanism, Sefi Zisling"
+},
+{
+"key": "/tederfm/alek-lee-experience-alek-lee-160119/",
+"by": "TEDER.FM",
+"t": "Alek Lee Experience"
+}
+]
+}

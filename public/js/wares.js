@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, canvasTex } from './env.js';
+import { skin } from './skin.js';
 
 /* ---------- the workbench: every part carries its colour and the way it moves ---------- */
 // moves: 0 still, 1 spin, 2 pour, 3 stream, 4 circle around the pivot, 5 flap, 6 walk, 7 snip, 8 sway, 9 rise and fade, 10 dance, 11 knock, 12 fill, 13 cog, 14 drift
@@ -1139,8 +1140,8 @@ export class Wares {
     this.L = [];
     this.o = new THREE.Object3D();
     this.t = 0;
-    this.max = low ? 26 : 70;
-    this.R = low ? 45 : 80;
+    this.max = low ? 26 : skin.goods ? 34 : 70;
+    this.R = low ? 45 : skin.goods ? 60 : 80;
     const cell = new Map(),
       near = (x, z, d) => {
         for (let i = -1; i <= 1; i++)
@@ -1150,7 +1151,7 @@ export class Wares {
       };
     for (const s of w.signs) {
       let k = kindOf(s);
-      if (!k || skip?.(s)) continue;
+      if (!k || skip?.(s) || skin.goods?.skip(s)) continue;
       const nx = Math.sin(s[2]),
         nz = Math.cos(s[2]),
         W = s[3] / 10;
@@ -1168,7 +1169,7 @@ export class Wares {
           ].some(([f, e]) => G.at(x + nx * f + nz * e, z + nz * f - nx * e) !== 0)
         )
           continue;
-        if (MORE[k]) {
+        if (MORE[k] && !skin.goods) {
           let best = 0;
           for (const e of MORE[k]) {
             let d = 40;
@@ -1199,17 +1200,20 @@ export class Wares {
       P(box(1.52, 0.015, 0.01, 0, 0.73, 0.194), GOLD),
       P(box(1.52, 0.015, 0.01, 0, 0.51, 0.194), GOLD),
     ];
-    const sets = Object.fromEntries(
-      Object.entries(SETS).map(([k, [t, f]]) => [
-        k,
-        mergeGeometries([...desk(t), ...f()].map((g) => (g.index ? g.toNonIndexed() : g))),
-      ]),
-    );
-    sets.table = mergeGeometries(
-      [...pour(0, 0.77, 0, '#2f7f8c', 0), ...cup(-0.02, 0.77, 0.2, CREAM, 0.5)].map((g) =>
-        g.index ? g.toNonIndexed() : g,
-      ),
-    );
+    const sets = skin.goods
+      ? skin.goods.sets()
+      : Object.fromEntries(
+          Object.entries(SETS).map(([k, [t, f]]) => [
+            k,
+            mergeGeometries([...desk(t), ...f()].map((g) => (g.index ? g.toNonIndexed() : g))),
+          ]),
+        );
+    if (!skin.goods)
+      sets.table = mergeGeometries(
+        [...pour(0, 0.77, 0, '#2f7f8c', 0), ...cup(-0.02, 0.77, 0.2, CREAM, 0.5)].map((g) =>
+          g.index ? g.toNonIndexed() : g,
+        ),
+      );
     const tex = canvasTex(1024, 1664, (g, A, H) => {
       const h = H / ROWS;
       g.fillStyle = '#fff';
@@ -1225,13 +1229,15 @@ export class Wares {
         g.fillText(t, A / 2, y + h * 0.54, A * 0.94);
       });
     });
-    const m = std(
-      { map: tex, vertexColors: true, roughness: 0.5, side: THREE.DoubleSide },
-      {
-        key: 'wares',
-        vHead: `attribute vec4 mo; attribute vec4 me; varying float vGl; varying float vFd; mat2 r2(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }
+    const m = skin.goods
+      ? skin.goods.mat()
+      : std(
+          { map: tex, vertexColors: true, roughness: 0.5, side: THREE.DoubleSide },
+          {
+            key: 'wares',
+            vHead: `attribute vec4 mo; attribute vec4 me; varying float vGl; varying float vFd; mat2 r2(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }
       float pourA(float t){ float q=fract(t); return smoothstep(.12,.26,q)*(1.-smoothstep(.62,.74,q)); }`,
-        vPos: `{ float k=mo.x, ph=me.x*6.283+instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3, t=uTime, q=fract(t*.14+me.x+instanceMatrix[3].x*.31), po=pourA(q); vec3 c=mo.yzw, d=transformed-c; vGl=me.w; vFd=0.;
+            vPos: `{ float k=mo.x, ph=me.x*6.283+instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3, t=uTime, q=fract(t*.14+me.x+instanceMatrix[3].x*.31), po=pourA(q); vec3 c=mo.yzw, d=transformed-c; vGl=me.w; vFd=0.;
         if(k>.5){
           if(k<1.5) d.xz=r2(t*.9*me.z+ph)*d.xz;
           else if(k<2.5){ d.xy=r2(-.95*po)*d.xy; d.x+=-.02*po; }
@@ -1256,13 +1262,13 @@ export class Wares {
           else { d.x+=.02*sin(t*31.+ph); d*=.75+.35*step(.2,fract(sin(floor(t*9.)+ph)*43.7)); }
           if(k<8.5&&k>7.5||k>8.5&&k<9.5){} else if(k<1.5||k>1.5&&k<2.5||k>3.5&&k<5.5||k>6.5) d.y+=me.y*sin(t*1.6+ph*(k>4.5&&k<5.5?1.:1.));
           transformed=c+d; } }`,
-        fHead: 'varying float vGl;',
-        color:
-          'if(vGl>1.5&&vGl<2.5){ float f=pow(clamp(1.-abs(dot(normalize(vFogW),normalize(cross(dFdx(vFogW),dFdy(vFogW))))),0.,1.),1.5); if(fract(gl_FragCoord.x*.5+floor(gl_FragCoord.y)*.25)>.12+f*.6) discard; }',
-        emissive:
-          'totalEmissiveRadiance+=diffuseColor.rgb*(vGl>1.5&&vGl<2.5?.35:.06+uNight*(.3*smoothstep(.02,.4,lampAt((cameraPosition+vFogW).xz))+.07)+vGl*(.35+.65*uNight));',
-      },
-    );
+            fHead: 'varying float vGl;',
+            color:
+              'if(vGl>1.5&&vGl<2.5){ float f=pow(clamp(1.-abs(dot(normalize(vFogW),normalize(cross(dFdx(vFogW),dFdy(vFogW))))),0.,1.),1.5); if(fract(gl_FragCoord.x*.5+floor(gl_FragCoord.y)*.25)>.12+f*.6) discard; }',
+            emissive:
+              'totalEmissiveRadiance+=diffuseColor.rgb*(vGl>1.5&&vGl<2.5?.35:.06+uNight*(.3*smoothstep(.02,.4,lampAt((cameraPosition+vFogW).xz))+.07)+vGl*(.35+.65*uNight));',
+          },
+        );
     this.m = m;
     this.sets = {};
     for (const [k, g] of Object.entries(sets)) {
@@ -1271,7 +1277,7 @@ export class Wares {
       const o = new THREE.InstancedMesh(g, m, n);
       o.count = 0;
       o.frustumCulled = false;
-      o.castShadow = false;
+      o.castShadow = !!skin.goods;
       o.receiveShadow = true;
       scene.add(o);
       this.sets[k] = o;

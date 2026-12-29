@@ -665,7 +665,7 @@ export const facade = () =>
     gIn=rm*g*on*(.35+.65*det)*(.16+.95*uNight); gGlass=g; gSun=1.-shad*win*det;
     if(vS.y>.5&&y<3.5){ // shopfront: a lit room behind glass
       float sD=.22; vec2 qs=vec2(b,y)+clamp(ray.xy,-6.,6.)*sD*near; float fb=bx(.12,bw-.12,b,fw.x)*bx(.42,2.85,y,fw.y), fq=mix(1.,bx(.12,bw-.12,qs.x,fw.x)*bx(.42,2.85,qs.y,fw.y),near), k=mix(.7,fb,det); vec3 tr=mix(vec3(.13,.13,.13),wall*.8,step(.45,rc)); tr=mix(tr,vec3(.42,.41,.39),step(.8,rc)); tr*=.85+.3*pl;
-      float open=step(.45,fract(rc*17.3+.2*uNight)); warm=mix(vec3(1.,.72,.42),vec3(1.,.5,.62),step(.8,fract(rc*9.))); warm=mix(warm,vec3(.75,.93,1.),step(.86,fract(rc*23.)));
+      float open=step(${skin.plain ? '.14' : '.45'},fract(rc*17.3+.2*uNight)); warm=mix(vec3(1.,.72,.42),vec3(1.,.5,.62),step(.8,fract(rc*9.))); warm=mix(warm,vec3(.75,.93,1.),step(.86,fract(rc*23.)));
       vec3 sr=near>.01?room(vec3(b,y,0.),ray,bw,3.25,4.6,rc+sd,warm,1.):vec3(0.); if(near>.01&&open>.5&&det>.05) sr=life(sr,vec2(b,y),ray,bw,.42,fract(rc*5.3+sd),warm,1.,fw.x); sr=mix(warm*.42,sr,near);
       float gr=.72+.28*step(.35,fract(y*8.)); wall=tr; wc=mix(vec3(.05,.05,.08),mix(vec3(.5,.5,.49),vec3(.36,.4,.43),step(.6,fract(rc*31.)))*mix(.86,gr,det),1.-open); win=k; rev=k*(1.-fq)*det; wc=mix(wc,tr*(qs.y>2.85?.35:.75),clamp(rev/max(k,.01),0.,1.)); gGlass=k*fq*open; gIn=sr*k*fq*open*(.13+1.16*uNight); gSun=1.-near*k*step(.02,dot(uSunDir,N))*(1.-bx(.12,bw-.12,qs.x+sv.x*sD,.05)*bx(.42,2.85,qs.y+sv.y*sD,.05)); 
       // fascia with a lit strip above each shop

@@ -3,6 +3,7 @@
 // Names in Arabic appear only where an open source has them (Ministry of Transport stop names, OpenStreetMap); otherwise the line is left out.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { skin } from './skin.js';
 import { std, patch, canvasTex } from './env.js';
 import { lanternGeo, brass, flame } from './hero.js';
 
@@ -430,7 +431,7 @@ export class Streets {
         scene.add(q);
       };
     const C = '#8b8478',
-      K = '#4a443c',
+      K = skin.plain ? '#8d9295' : '#4a443c',
       bigs = face.filter((f) => cells[f.c][0] === 'box'),
       smalls = face.filter((f) => cells[f.c][0] === 'flag'),
       turn = (o, f) => {
@@ -515,13 +516,15 @@ export class Streets {
       poles.filter((p) => !p[2]),
       (o, p) => o.position.set(p[0], 0.14, p[1]),
     );
-    inst(lanternGeo(), brass(), lamp, (o, p) => {
-      o.position.set(p[0] + 0.24, p[1] - 0.32, p[2]);
-      o.scale.setScalar(0.8);
-    });
-    inst(new THREE.SphereGeometry(0.05, 10, 8).scale(1, 1.5, 1), flame(), lamp, (o, p) => {
-      o.position.set(p[0] + 0.24, p[1] - 0.32, p[2]);
-    });
+    if (!skin.plain)
+      inst(lanternGeo(), brass(), lamp, (o, p) => {
+        o.position.set(p[0] + 0.24, p[1] - 0.32, p[2]);
+        o.scale.setScalar(0.8);
+      });
+    if (!skin.plain)
+      inst(new THREE.SphereGeometry(0.05, 10, 8).scale(1, 1.5, 1), flame(), lamp, (o, p) => {
+        o.position.set(p[0] + 0.24, p[1] - 0.32, p[2]);
+      });
     this.stops(scene, w, G, low, metal, inst);
   }
   // glass shelter with a slanting roof, two posts at the back, an advertising light box at one end: the city's own type, with posters of this night
@@ -646,6 +649,11 @@ export class Streets {
           g.beginPath();
           g.rect(0, 0, 512, 768);
           g.clip();
+          if (skin.poster) {
+            skin.poster(g, i);
+            g.restore();
+            continue;
+          }
           const q = g.createLinearGradient(0, 0, 0, 768);
           q.addColorStop(0, i ? '#3a1730' : '#0b2b38');
           q.addColorStop(1, i ? '#c2562b' : '#2c6d6b');

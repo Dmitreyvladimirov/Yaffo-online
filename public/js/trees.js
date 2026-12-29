@@ -10,7 +10,7 @@ const rng = (s) => () => (
 const V = (x, y, z) => new THREE.Vector3(x, y, z),
   UP = V(0, 1, 0);
 // leaf cells in img/trees/leaves.webp: u0, v0, u1, v1 (v up)
-const CELL = {
+export const CELL = {
   ficus: [0, 0.5, 0.25, 1],
   olive: [0.25, 0.5, 0.5, 1],
   feather: [0.5, 0.5, 0.75, 1],
@@ -24,21 +24,22 @@ export const KIND = [
   {
     n: 'ficus',
     R: 4.6,
-    H: 9.6,
-    F: 2.3,
-    tr: 0.34,
-    L: 24,
+    H: 10.6,
+    F: 2.9,
+    tr: 0.37,
+    L: 25,
     lr: 0.36,
-    lo: 2.7,
-    card: 1.15,
+    lo: 3.8,
+    card: 1.05,
     leaf: 'ficus',
-    cards: 2200,
+    cards: 2300,
     bark: 0,
     bc: '#c9c4bd',
     tint: '#cfc9c0',
-    stems: 3,
+    stems: 1,
+    tilt: 0.16,
   },
-  { n: 'washingtonia', palm: 'fan', R: 1.9, H: 12.5, tr: 0.2, bark: 0, bc: '#b9a48e', tint: '#ffffff' },
+  { n: 'washingtonia', palm: 'fan', R: 1.9, H: 12.5, tr: 0.23, bark: 0, bc: '#a39a8b', tint: '#ffffff' },
   { n: 'date palm', palm: 'frond', R: 3.6, H: 9, tr: 0.27, bark: 1, bc: '#a99782', tint: '#ffffff' },
   {
     n: 'olive, tamarisk',
@@ -353,7 +354,7 @@ export function treeGeo(sp, lod) {
     const a = (s / K.stems) * 6.283 + 0.6,
       k = K.stems > 1 ? 1 : 0,
       ln = K.lean || 0.16,
-      f = V(Math.cos(a) * k * K.F * ln, K.F * (0.9 + r() * 0.25), Math.sin(a) * k * K.F * ln),
+      f = V(Math.cos(a) * k * K.F * ln + K.F * (K.tilt || 0), K.F * (0.9 + r() * 0.25), Math.sin(a) * k * K.F * ln),
       tr = K.tr * (K.stems > 1 ? 0.62 : 1),
       p0 = V(Math.cos(a) * k * K.tr * 0.55, -0.05, Math.sin(a) * k * K.tr * 0.55);
     const pts = [
@@ -446,20 +447,20 @@ export function treeGeo(sp, lod) {
   }
   lobes.push({ c: V(0, cy + ry * 0.15, 0), s: K.lr * 1.1, i: K.L });
   const limbs = [];
-  if (K.L > 18) lobes.sort((a, b) => (a.i % 4 > 0) - (b.i % 4 > 0));
+  if (K.L > 18) lobes.sort((a, b) => (a.i % 5 > 0) - (b.i % 5 > 0));
   for (const l of lobes) {
     // a dense crown: every fourth lobe has a limb of its own, the others branch off the nearest limb
     const n = lod ? 3 : 6,
-      own = K.L <= 18 || l.i % 4 === 0;
+      own = K.L <= 18 || l.i % 5 === 0;
     let P, r0;
     if (own) {
       const b = base.reduce((m, q) => (q.f.distanceTo(l.c) < m.f.distanceTo(l.c) ? q : m));
       P = bend(b.f.clone().addScaledVector(b.d, -0.25 + 0.5 * r() * K.R * 0.4), l.c, 0.02 * K.R, n);
-      r0 = b.tr * (K.L > 18 ? 0.74 : 0.6);
+      r0 = b.tr * (K.L > 18 ? 0.8 : 0.6);
       tube(
         W,
         P,
-        P.map((_, i) => r0 * (1 - (0.78 * i) / n)),
+        P.map((_, i) => r0 * (1 - (0.93 * i) / n)),
         lod ? 4 : 6,
         K.bark,
         K.bc,
@@ -477,7 +478,7 @@ export function treeGeo(sp, lod) {
       tube(
         W,
         P,
-        P.map((_, i) => r0 * (1 - (0.75 * i) / n)),
+        P.map((_, i) => r0 * (1 - (0.93 * i) / n)),
         4,
         K.bark,
         K.bc,
@@ -536,7 +537,9 @@ export const load = (u, srgb = true, rep) => {
   if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 };
-export function mats() {
+let MATS; // one set for trees and hedges
+export const mats = () => (MATS ||= makeMats());
+function makeMats() {
   const sway =
     'vec3 wp=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz; float sw=max(position.y-2.,0.)*.012; transformed.x+=sin(uTime*1.1+wp.x*.2+position.y*.9)*sw; transformed.z+=cos(uTime*.9+wp.z*.23+position.x*.8)*sw;';
   // mip levels thin the leaves out, so alpha is raised with distance; leaves glow when the sun is behind them

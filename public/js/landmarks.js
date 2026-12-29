@@ -1,10 +1,25 @@
 // Seven real places. Positions and outlines come from the municipal map; the facades are stylised from written descriptions.
+import { stone } from './stone.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, patch, canvasTex } from './env.js';
 import { dress } from './bay.js';
 
 // soft plaster variation in world space
+// sunset in Jaffa today, minutes after midnight by the clock (NOAA approximation): the Ottoman hour was counted from it
+const sunset = () => {
+  const d = new Date(),
+    n = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5,
+    b = (2 * Math.PI * (n - 80)) / 365.25,
+    dec = 0.4091 * Math.sin(b),
+    eq = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b),
+    la = (32.054 * Math.PI) / 180,
+    h = Math.acos((Math.sin(-0.01454) - Math.sin(la) * Math.sin(dec)) / (Math.cos(la) * Math.cos(dec))),
+    z =
+      +new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hourCycle: 'h23' }).format(d) -
+      d.getUTCHours();
+  return 720 - 4 * 34.755 - eq + (h * 720) / Math.PI + ((z + 24) % 24) * 60;
+};
 export const WALL = {
   key: 'lmwall',
   fHead:
@@ -144,8 +159,14 @@ export const PLACES = [
     b: 4869,
     he: 'כיכר השעון',
     addr: '',
-    en: ['Clock Square', 'The tower still keeps time. The clocks in the game show the real time in Jaffa.'],
-    ru: ['Площадь Часов', 'Башня и сейчас показывает время. В игре часы идут по настоящему времени Яффо.'],
+    en: [
+      'Clock Square',
+      'The tower still keeps time. Walk around it: two faces show the real hour in Jaffa. The other two count the hours from sunset, as the clockmaker Moritz Schoenberg wanted, by his own diary.',
+    ],
+    ru: [
+      'Площадь Часов',
+      'Башня и сейчас показывает время. Обойди её: два циферблата показывают настоящее время Яффо, два других считают часы от заката, как хотел по записи в дневнике часовщик Мориц Шёнберг.',
+    ],
     past: {
       y: '1903',
       sign: ['CLOCK TOWER'],
@@ -382,16 +403,13 @@ export class Landmarks {
       this.at.clock = facing(r, 0.3, 1);
       for (const q of E) G.wall(q.ax, q.az, q.bx, q.bz, 18);
       const kurkar = std(
-          { color: '#b9a383', roughness: 0.9 },
-          {
-            ...WALL,
-            key: 'kurkar',
-            color:
-              WALL.color +
-              ' { vec3 kp=cameraPosition+vFogW; vec3 kn=abs(normalize(cross(dFdx(kp),dFdy(kp)))); vec2 kg=vec2((kn.x>kn.z?kp.z:kp.x)*1.45,kp.y/.33); kg.x+=floor(kg.y)*.43; vec2 kf=fract(kg), kw=fwidth(kg); float kj=1.-smoothstep(.2,.7,max(kw.x,kw.y)), kl=max(1.-smoothstep(.015,.045,min(kf.x,1.-kf.x)),1.-smoothstep(.03,.075,min(kf.y,1.-kf.y))), kh=fract(sin(dot(floor(kg),vec2(12.9,78.2)))*437.5); diffuseColor.rgb*=mix(1.,.8+.34*kh,kj)*(1.-.42*kl*kj); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.93,.8),fract(kh*7.3)*kj); }',
-          },
+          { color: '#c4ab86', roughness: 0.9 },
+          stone('dressed', { at: [c.x, c.z], ledges: [4.7, 9.4, 13.4], course: 0.34, deep: 0.03 }),
         ),
-        trim = std({ color: '#c6b192', roughness: 0.9 }, WALL),
+        trim = std(
+          { color: '#d0b994', roughness: 0.9 },
+          stone('dressed', { at: [c.x, c.z], key: 't', size: 3.4, relief: 0.7 }),
+        ),
         cop = std({ color: '#48695c', roughness: 0.55, metalness: 0.25 }, WALL),
         dk = std({ color: '#23262b', roughness: 0.25 }),
         marble = std({ color: '#e9e4d8', roughness: 0.5 }),
@@ -474,6 +492,7 @@ export class Landmarks {
       const top = y;
       this.clocks = [];
       this.ctex = canvasTex(256, 256, () => {});
+      this.ctex2 = canvasTex(256, 256, () => {});
       this.tickClock();
       const cone = (a, b, h, Y, n = 4) =>
         this.push(
@@ -518,7 +537,7 @@ export class Landmarks {
         );
         const m = new THREE.Mesh(
           new THREE.CircleGeometry(0.62, 32),
-          patch(new THREE.MeshBasicMaterial({ map: this.ctex }), {
+          patch(new THREE.MeshBasicMaterial({ map: k % 2 ? this.ctex2 : this.ctex }), {
             key: 'clock',
             color: 'diffuseColor.rgb*=.8+uNight*.6;',
           }),
@@ -591,8 +610,7 @@ export class Landmarks {
     this.box(x, y + h / 2, z + 0.1, 0.07, h - 0.1, 0.06, frame);
   }
   tickClock() {
-    const g = this.ctex.image.getContext('2d'),
-      t = new Intl.DateTimeFormat('en-GB', {
+    const t = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Jerusalem',
         hour: 'numeric',
         minute: 'numeric',
@@ -601,6 +619,13 @@ export class Landmarks {
       v = (k) => +t.find((p) => p.type === k).value,
       H = v('hour'),
       m = v('minute');
+    this.dial(this.ctex, H * 60 + m);
+    this.dial(this.ctex2, H * 60 + m - sunset());
+  }
+  dial(tex, min) {
+    const g = tex.image.getContext('2d'),
+      H = (Math.floor(min / 60) + 24) % 12,
+      m = ((min % 60) + 60) % 60;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#fff6e0';
     g.fillRect(0, 0, 256, 256);
@@ -618,6 +643,6 @@ export class Landmarks {
     };
     hand((((H % 12) + m / 60) * Math.PI) / 6, 62, 14);
     hand((m * Math.PI) / 30, 98, 8);
-    this.ctex.needsUpdate = true;
+    tex.needsUpdate = true;
   }
 }

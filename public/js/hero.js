@@ -328,15 +328,18 @@ export class Hero {
   update(dt, lit, indoor, ride = false) {
     // inside a moving tram the air moves along: cloak and lantern travel with the wearer
     const M0 = this.me.m.position;
-    if (ride && this.was) {
-      const d = [M0.x - this.was.x, M0.y - this.was.y, M0.z - this.was.z];
+    if (!this.fly && this.was) {
+      /* on foot the air follows by .6, or a run would turn the cloak inside out */ const f = ride ? 1 : 0.6,
+        d = [(M0.x - this.was.x) * f, (M0.y - this.was.y) * f, (M0.z - this.was.z) * f];
       if (Math.hypot(...d) < 3) {
         for (let i = 0; i < NX * NY * 3; i++) {
           this.p[i] += d[i % 3];
           this.o[i] += d[i % 3];
         }
-        this.lan.position.x += d[0];
-        this.lan.position.z += d[2];
+        if (ride) {
+          this.lan.position.x += d[0];
+          this.lan.position.z += d[2];
+        }
       }
     }
     (this.was ||= new THREE.Vector3()).copy(M0);

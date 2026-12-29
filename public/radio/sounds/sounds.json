@@ -1,0 +1,57 @@
+{
+"beds": {
+"street": 50.0,
+"night": 55.0,
+"market": 55.0,
+"sea": 50.0,
+"harbour": 44.56,
+"cafe": 55.0,
+"park": 48.0,
+"torch": 20.0
+},
+"shots": {
+"crow": 4.7,
+"parakeets": 4.0,
+"swifts": 5.0,
+"gulls": 5.0,
+"cat1": 1.7,
+"cat2": 1.54,
+"purr": 6.0,
+"owl": 7.7,
+"chimes": 7.0,
+"tramBell": 4.7,
+"tramPass": 17.0,
+"tramStop": 20.0,
+"broom": 6.0
+},
+"steps": {
+"stepStone": {
+"n": 6,
+"len": 0.4
+},
+"stepTile": {
+"n": 6,
+"len": 0.4
+},
+"stepWood": {
+"n": 6,
+"len": 0.4
+},
+"stepRoof": {
+"n": 5,
+"len": 0.4
+},
+"stepGrass": {
+"n": 6,
+"len": 0.4
+},
+"stepSand": {
+"n": 4,
+"len": 0.4
+},
+"stepDirt": {
+"n": 6,
+"len": 0.4
+}
+}
+}

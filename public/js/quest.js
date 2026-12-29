@@ -84,10 +84,12 @@ export class Quest {
       const d = Math.hypot(r.x - p.x, r.z - p.z);
       if (!b || d < b.d) b = { r, d };
     }
+    this.aim = b?.r;
     return b;
   }
   update(t) {
     for (const r of this.R) {
+      r.beam.visible = r === this.aim;
       r.r.rotation.y = t * 0.5;
       r.r.position.y = 2.7 + Math.sin(t * 1.4 + r.x) * 0.14;
     }

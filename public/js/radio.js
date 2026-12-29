@@ -48,27 +48,8 @@ export class Radio {
           this.t += 60 / 84 / 2;
         }
       }, 80);
-    this.ready = fetch('music/lamplighter.mp3')
-      .then((q) => (q.ok ? q.arrayBuffer() : Promise.reject(Error(q.status))))
-      .then((q) => C.decodeAudioData(q))
-      .then((q) => {
-        const s = (this.src = C.createBufferSource()),
-          v = C.createGain();
-        v.gain.setValueAtTime(0, C.currentTime);
-        v.gain.linearRampToValueAtTime(1.7, C.currentTime + 1.5);
-        s.buffer = q;
-        s.loop = true;
-        s.loopEnd = Math.min(205.7143, q.duration);
-        s.connect(v).connect(this.mus);
-        s.start();
-        return true;
-      })
-      .catch((e) => {
-        console.warn('music', e);
-        this.t = C.currentTime + 0.1;
-        own();
-        return false;
-      });
+    this.ready = Promise.resolve(true);
+    void own; // stations and city sounds live in radio/ (tuner.js, street.js)
     document.addEventListener('visibilitychange', () => (document.hidden ? C.suspend() : C.resume()));
   }
   pluck(m, t, l, g, to = this.mus) {

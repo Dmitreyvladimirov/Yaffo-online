@@ -428,6 +428,7 @@ export class Trams {
         m.rotation.y = (s * Math.PI) / 2;
         g.add(m);
       };
+      if (skin.plain) return; // the ordinary look builds its own stops
       for (const z of [-15, -5, 5, 15]) {
         const o = new THREE.Mesh(hut, steel),
           l = new THREE.Mesh(strip, led);

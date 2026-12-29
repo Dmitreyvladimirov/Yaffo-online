@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { row } from './corner.js';
 import { BLVD_H } from './blvd.js';
+import { MID_H, MID_R } from './mid.js';
 
 const S = '#c2ab85',
   S2 = '#d8c6a2',
@@ -59,7 +60,9 @@ export const settle = (B, w) => {
     v[4] = 112;
     v[6] = [210, 6965, 342, 6981, 326, 7112, 195, 7096];
   }
+  for (const id in MID_R) if (g(+id)) g(+id)[6] = MID_R[id];
   for (const [id, h] of [
+    ...Object.entries(MID_H).map((q) => [+q[0], q[1]]),
     [7636, 104],
     [7145, 145],
     [4817, 122],
@@ -71,20 +74,56 @@ export const settle = (B, w) => {
     if (g(id)) g(id)[4] = h;
 };
 const arch = (x, y, w, h, k = 0.5, d) => ({ x, y, w, h, arch: w * k, d });
-// stone frame around an arched opening
+// arch of wedge stones with a keystone, sides of long and short blocks
 const trim = (h, q, col, t = 0.16, z = 0.05) => {
-  const n = 9,
-    R = q.w / 2 + t / 2,
-    H = q.y + q.h - q.arch;
-  for (const s of [-1, 1]) h.box(q.x + s * R, (q.y + H) / 2, z / 2, t, H - q.y, z, col);
+  const was = h.stone,
+    base = new THREE.Color(col);
+  h.stone = 2;
+  let k = 0;
+  const H = q.y + q.h - q.arch,
+    n = Math.max(7, Math.round((q.w + q.arch) / 0.34) | 1),
+    g = 0.006;
+  const slab = (p, d) => {
+    const s = 1 + (hash(k++ + q.x * 3.1) - 0.5) * 0.16;
+    h.put(
+      new THREE.ExtrudeGeometry(new THREE.Shape(p.map((v) => new THREE.Vector2(...v))), {
+        depth: d,
+        bevelEnabled: true,
+        bevelSize: 0.008,
+        bevelOffset: -0.008,
+        bevelThickness: 0.008,
+        bevelSegments: 1,
+      }),
+      base.clone().multiplyScalar(s),
+    );
+  };
+  const at = (a, r) => [q.x - Math.cos(a) * (q.w / 2 + r), H + Math.sin(a) * (q.arch + r)];
   for (let i = 0; i < n; i++) {
-    const a = (Math.PI * (i + 0.5)) / n,
-      l = ((Math.PI * R) / n) * 1.12,
-      g = new THREE.BoxGeometry(l, t, z)
-        .rotateZ(-Math.PI / 2 + a + Math.PI)
-        .translate(q.x - Math.cos(a) * R, H + Math.sin(a) * (q.arch + t / 2), z / 2);
-    h.put(g, col);
+    const a = (Math.PI * i) / n + g,
+      b = (Math.PI * (i + 1)) / n - g,
+      m = (a + b) / 2,
+      key = i === n >> 1,
+      T = key ? t * 1.45 : t * (i % 2 ? 1.12 : 1);
+    slab([at(a, 0), at(a, T), at(m, T), at(b, T), at(b, 0), at(m, 0)], z + (key ? 0.035 : 0.006 * (i % 2)));
   }
+  const c = Math.max(2, Math.round((H - q.y) / 0.36)),
+    u = (H - q.y) / c;
+  for (const s of [-1, 1])
+    for (let i = 0; i < c; i++) {
+      const a = q.x + (s * q.w) / 2,
+        b = a + s * t * ((i + (s > 0)) % 2 ? 1.5 : 1),
+        y = q.y + i * u;
+      slab(
+        [
+          [Math.min(a, b), y + g],
+          [Math.max(a, b), y + g],
+          [Math.max(a, b), y + u - g],
+          [Math.min(a, b), y + u - g],
+        ],
+        z,
+      );
+    }
+  h.stone = was;
 };
 const fan = (h, q, col = WHITE) => {
   const z = -(q.d || 0.24) + 0.05,
@@ -1119,6 +1158,7 @@ function old(h, top, front) {
     h.stone = 0;
     for (const q of [...lo, ...hi]) h.fill(q);
     for (const q of lo) trim(h, q, S2, 0.2);
+    h.stone = 2;
     for (const q of hi) {
       h.box(q.x, q.y + 2.2, 0.06, 1.35, 0.16, 0.14, S2);
       h.box(q.x, q.y - 0.06, 0.06, 1.25, 0.12, 0.16, S2);
@@ -1126,6 +1166,7 @@ function old(h, top, front) {
     }
     h.box(0, 4.5, 0.08, L, 0.18, 0.18, S2);
     h.box(0, top - 0.55, 0.1, L, 0.2, 0.28, S2);
+    h.stone = 0;
     row(L, k, (x, j) => {
       if (j % 2) h.awning(x, 3.7, 2.8, 1.3, '#26282a');
     });

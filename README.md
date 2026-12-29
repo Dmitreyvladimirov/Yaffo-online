@@ -7,13 +7,12 @@ gone out and you are the lamplighter, with a broom.
 
 **[Play in the browser](https://yaffo-online.dmitreyvladimirovic.workers.dev/)**
 
-
 ![The Lamplighter of Jaffa](docs/cover.jpg)
 
 ## What is real
 
 - 2,619 buildings with their surveyed outlines and heights
-- 7,338 trees and 2,350 street lamps at their recorded places
+- 7,433 trees and 2,350 street lamps at their recorded places
 - 977 shop signs with names from the city's business register
 - the Red Line tram on its real tracks, with its real stops; you can ride it
 - street names in Hebrew, English and Arabic
@@ -42,12 +41,13 @@ A computer with a graphics card gives the best picture; phones get a lighter ver
 | Ground, houses, roofs, collisions | `city.js`, `dress.js`, `shape.js` |
 | Houses modelled from photographs | `houses.js`, `corner.js`, `blvd.js`, `sights.js`, `landmarks.js` |
 | Light, sky, picture after rendering | `env.js`, `post.js`, `lamps.js` |
-| People and their movement | `people.js`, `folk.js`, `cast.js` |
+| People and their movement | `people.js`, `folk.js`, `cast.js`, `walker/` |
+| Radio and city sounds | `public/radio/` |
 | Tram, cars, cycle path | `tram.js`, `saloon.js`, `traffic.js`, `strip.js` |
 | Tasks and magic | `quest.js`, `magic.js`, `play.js`, `roofs.js` |
 | The two looks | `skin.js` holds the contract, `worlds/` the looks |
 
-- **Everything is static.** The city is two JSON files, 1,005 KB before
+- **Everything is static.** The city is two JSON files, 1,007 KB before
   compression, and the browser builds the geometry when the page opens.
 - **One city, two looks.** Shared code never imports a file of either look; all
   differences go through one object described in `skin.js`.
@@ -67,7 +67,7 @@ This is a personal project and an experiment in directing AI models.
   idea, chose Jaffa and the route, set the look, picked references, played the
   builds, rejected what did not work and decided what to keep.
 - **Claude, an AI model by Anthropic,** wrote the code, prepared the data,
-  modelled the houses and composed the music, following that direction.
+  modelled the houses and wrote the opening waltz, following that direction.
 
 ## Known limits
 

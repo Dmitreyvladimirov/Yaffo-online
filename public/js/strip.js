@@ -105,6 +105,7 @@ export function beds(scene, w, G, low) {
       ]);
     }
   }
+  if (skin.beds) return skin.beds(scene, bars, posts, bush, low);
   const steel = std({ color: '#8d8f90', roughness: 0.45, metalness: 0.55 }),
     ps = inst(scene, new THREE.BoxGeometry(0.07, 0.62, 0.07).translate(0, 0.31, 0), steel, posts, false, 90),
     bs = inst(scene, new THREE.BoxGeometry(0.045, 0.07, 1), steel, bars, false, 150);
