@@ -27,7 +27,7 @@ KNOWN = {
     'public/og.jpg': 'screenshot of the game',
     'docs/*.jpg': 'screenshots of the game',
 }
-AERIAL = {'057aed6f10c122074c6a7e53b2ed1c79ebc6055317e3c1e8d0239d70e150e1a8', 'db41fa294e165843de6975eada540f1b2c4c1e5c918689b5e662162648887150'}  # sha256 of files that must never return
+AERIAL = {'db41fa294e165843de6975eada540f1b2c4c1e5c918689b5e662162648887150', '057aed6f10c122074c6a7e53b2ed1c79ebc6055317e3c1e8d0239d70e150e1a8'}  # sha256 of files that must never return
 BINARY = ('.webp', '.png', '.jpg', '.jpeg', '.gif', '.mp3', '.ogg', '.wav', '.mp4', '.glb', '.fbx', '.pdf', '.zip', '.ttf', '.woff2')
 # Russian belongs only in the translations of the game, never in comments, tools or documents
 RULES = {

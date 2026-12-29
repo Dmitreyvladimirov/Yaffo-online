@@ -24,12 +24,13 @@ const HDR = { type: THREE.HalfFloatType, depthBuffer: false };
 // colour of each look: c is the light of the pixel before tone mapping, u the place on the screen, t a number that changes with every frame
 const TONE = {
   magic:
-    'float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,.96); c*=mix(vec3(.96,1.,1.04),vec3(1.03,1.,.96),smoothstep(.04,.5,l)); vec2 q=u-.5; c*=1.-dot(q,q)*.42; c+=(fract(sin(dot(u+t,vec2(12.9,78.2)))*43758.5)-.5)*.005;',
-  real: 'float l=dot(c,vec3(.3,.59,.11)); c*=mix(vec3(1.03,1.,.95),vec3(1.055,1.005,.915),smoothstep(.05,.6,l)); vec2 q=u-.5; c*=1.-dot(q,q)*.22; c+=(fract(sin(dot(u+t,vec2(12.9,78.2)))*43758.5)-.5)*.014;',
+    'float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,.96); c*=mix(vec3(.96,1.,1.04),vec3(1.03,1.,.96),smoothstep(.04,.5,l)); vec2 q=u-.5; c*=1.-dot(q,q)*.42; c+=(fract(sin(dot(u+t,vec2(12.9,78.2)))*43758.5)-.5)*.005*gr;',
+  real: 'float l=dot(c,vec3(.3,.59,.11)); c*=mix(vec3(1.03,1.,.95),vec3(1.055,1.005,.915),smoothstep(.05,.6,l)); vec2 q=u-.5; c*=1.-dot(q,q)*.22; c+=(fract(sin(dot(u+t,vec2(12.9,78.2)))*43758.5)-.5)*.014*gr;',
 };
 const OK =
   'bool ok(vec3 v){ uvec3 b=floatBitsToUint(v)&0x7f800000u; return b.r!=0x7f800000u&&b.g!=0x7f800000u&&b.b!=0x7f800000u; }';
-const LEVELS = 5;
+const LEVELS = 5,
+  SZ = new THREE.Vector2();
 
 class View {
   constructor(scene, cam, low, env) {
@@ -44,6 +45,7 @@ class View {
     this.b = small();
     this.c = small();
     this.out = small();
+    this.fin = small();
     this.m = Array.from({ length: LEVELS }, () => new THREE.WebGLRenderTarget(4, 4, HDR));
     this.up = Array.from({ length: LEVELS - 1 }, () => new THREE.WebGLRenderTarget(4, 4, HDR));
     const D = { value: this.rt.depthTexture },
@@ -96,9 +98,10 @@ class View {
         sc: U.uSunFog,
         sh: U.uShade,
         t: { value: 0 },
+        gr: { value: low ? 0.2 : 1 },
         toneMappingExposure: { value: 1 },
       },
-      `uniform sampler2D t0,tA,tR,tB; uniform vec2 s; uniform float on,ray,bl,t; uniform vec3 sc,sh; ${OK}
+      `uniform sampler2D t0,tA,tR,tB; uniform vec2 s; uniform float on,ray,bl,t,gr; uniform vec3 sc,sh; ${OK}
       #define saturate(a) clamp(a,0.,1.)
       uniform float toneMappingExposure;
       vec3 RRT(vec3 v){ vec3 a=v*(v+.0245786)-.000090537, b=v*(.983729*v+.4329510)+.238081; return a/b; }
@@ -118,7 +121,17 @@ class View {
         vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d)); float q=max((a+b+c+d)*.03125,.0078125), r=1./(min(abs(g.x),abs(g.y))+q); g=clamp(g*r,-8.,8.)*s;
         vec3 A=.5*(texture2D(t,u+g*(1./3.-.5)).rgb+texture2D(t,u+g*(2./3.-.5)).rgb), B=A*.5+.25*(texture2D(t,u-g*.5).rgb+texture2D(t,u+g*.5).rgb); float l=dot(B,vec3(.299,.587,.114)); gl_FragColor=vec4(l<lo||l>hi?A:B,1.); }`,
     );
-    this.quads = [this.qa, this.qb, this.qc, this.q0, this.q1, this.q2, this.qf, this.qe];
+    // a phone draws fewer dots than its screen has: a bicubic pass (Catmull-Rom in five reads, held between its neighbours) enlarges the picture
+    // instead of the browser's plain stretching, which smears it
+    this.qz = quad(
+      { t: { value: this.fin.texture }, s: v2() },
+      `uniform sampler2D t; uniform vec2 s;
+      void main(){ vec2 p=u/s, q=floor(p-.5)+.5, f=p-q, a=f*(-.5+f*(1.-.5*f)), b=1.+f*f*(-2.5+1.5*f), c=f*(.5+f*(2.-1.5*f)), d=f*f*(-.5+.5*f), m=b+c, x=(q+c/m)*s, l=(q-1.)*s, h=(q+2.)*s;
+        vec3 M=texture2D(t,x).rgb, L=texture2D(t,vec2(l.x,x.y)).rgb, R=texture2D(t,vec2(h.x,x.y)).rgb, D=texture2D(t,vec2(x.x,l.y)).rgb, T=texture2D(t,vec2(x.x,h.y)).rgb;
+        vec4 k=vec4(a.x*m.y,d.x*m.y,a.y*m.x,d.y*m.x); float w=m.x*m.y; vec3 o=(M*w+L*k.x+R*k.y+D*k.z+T*k.w)/(w+k.x+k.y+k.z+k.w);
+        vec3 e=texture2D(t,q*s).rgb, g=texture2D(t,(q+vec2(1.,0.))*s).rgb, i=texture2D(t,(q+vec2(0.,1.))*s).rgb, j=texture2D(t,(q+1.)*s).rgb, lo=min(min(e,g),min(i,j)), hi=max(max(e,g),max(i,j)), z=(hi-lo)*.12; gl_FragColor=vec4(clamp(o,lo-z,hi+z),1.); }`,
+    );
+    this.quads = [this.qz, this.qa, this.qb, this.qc, this.q0, this.q1, this.q2, this.qf, this.qe];
     for (const q of this.quads) {
       q.material.toneMapped = false;
       q.material.blending = THREE.NoBlending;
@@ -136,13 +149,14 @@ class View {
       Q = at(2);
     this.rt.setSize(w, h);
     this.out.setSize(w, h);
+    this.big = false;
     this.a.setSize(...H);
     this.b.setSize(...H);
     this.c.setSize(...Q);
     this.m.forEach((r, i) => r.setSize(...at(i + 2)));
     this.up.forEach((r, i) => r.setSize(...at(i + 2)));
     for (const q of [this.qa, this.qb]) q.material.uniforms.s.value.set(1 / H[0], 1 / H[1]);
-    for (const q of [this.q0, this.qf, this.qe]) q.material.uniforms.s.value.set(1 / w, 1 / h);
+    for (const q of [this.q0, this.qf, this.qe, this.qz]) q.material.uniforms.s.value.set(1 / w, 1 / h);
   }
   render(r) {
     const c = this.cam,
@@ -192,7 +206,15 @@ class View {
     f.bl.value = this.bloom ? 1 : 0;
     f.toneMappingExposure.value = r.toneMappingExposure;
     go(this.qf, this.out);
-    go(this.qe, null);
+    r.getDrawingBufferSize(SZ);
+    if (SZ.x > this.w * 1.02) {
+      if (!this.big) {
+        this.big = true;
+        this.fin.setSize(this.w, this.h);
+      }
+      go(this.qe, this.fin);
+      go(this.qz, null);
+    } else go(this.qe, null);
     r.shadowMap.autoUpdate = auto;
   }
 }

@@ -284,8 +284,10 @@ async function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   let stale = false,
     fov = 52,
-    most = Math.min(devicePixelRatio, low ? 1.25 : 1.75),
-    ratio = Math.min(most, Math.max(1, Math.sqrt((low ? 9e5 : 19e5) / (innerWidth * innerHeight))));
+    most = Math.min(devicePixelRatio, 1.75),
+    ratio = Math.min(most, Math.max(1, low ? 1.4 : Math.sqrt(19e5 / (innerWidth * innerHeight))));
+  const base = low ? ratio : 9,
+    canvasK = low ? Math.min(devicePixelRatio, 2) : 0; // a phone always shows a sheet of the same size, the scene inside it is drawn at `ratio`
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(58, 1, 0.2, 5200);
   const env = new Env(scene, renderer, low ? 1024 : 2048),
@@ -481,7 +483,7 @@ async function boot() {
   const size = () => {
     const W = innerWidth,
       H = innerHeight;
-    renderer.setPixelRatio(ratio);
+    renderer.setPixelRatio(Math.max(canvasK, ratio));
     renderer.setSize(W, H, false);
     comp.setPixelRatio(ratio);
     comp.setSize(W, H);
@@ -1578,7 +1580,19 @@ async function boot() {
     most1 = 4,
     floor = 0,
     top = most,
-    easy = 0;
+    easy = 0,
+    since0 = 0,
+    again = 0,
+    probe = null,
+    wait = 6;
+  const meter =
+    /fps/.test(location.hash) &&
+    document.body.appendChild(
+      Object.assign(document.createElement('div'), {
+        style:
+          'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;font:600 15px monospace;color:#fff;background:#000a;padding:4px 8px;pointer-events:none',
+      }),
+    );
   me.m.rotation.y = yaw + Math.PI;
   // what the player stands on: street, any roof of the district or a platform of the market
   const floorAt = () => {
@@ -2123,14 +2137,44 @@ async function boot() {
       const now = performance.now(),
         g = now - fpsT;
       fpsT = now;
-      if (g < 250) gaps.push(g);
-      if ((sum += g) > (tries < 4 ? 700 : 2000) && gaps.length > 12) {
+      since0 ||= now;
+      if (g < 250 && now - since0 > 4000) gaps.push(g);
+      /* the first seconds are busy with loading and say nothing about the size */ if (
+        (sum += g) > (tries < 4 ? 700 : 2000) &&
+        gaps.length > 12
+      ) {
         const m = gaps.sort((a, b) => a - b)[gaps.length >> 1];
         gaps = [];
         sum = 0;
         tries++;
-        const least = low ? 0.8 : 0.72;
-        if (trial) {
+        const least = low ? Math.min(base, 1.1) : 0.72,
+          slowMs = ratio > base + 0.01 ? 19.5 : low ? 27 : 19.5,
+          fastMs = ratio < base - 0.01 ? 24 : 17.6;
+        again++;
+        if (tries % 60 === 0) floor = 0;
+        if (low && again > 20 && ratio >= base - 0.01) {
+          again = 0;
+          top = most;
+        } // on a phone sharpness goes first: below the starting size only when there are fewer than 37 frames a second
+        if (meter)
+          meter.textContent = `${Math.round(1000 / m)} fps  ${m.toFixed(1)} ms  x${ratio.toFixed(2)} of ${devicePixelRatio}`;
+        // a low size is checked again from time to time: when the starting size is no slower, the slowness had another cause (loading, a 30 Hz limit)
+        if (probe) {
+          if (m > 27 && m > probe.m * 1.08) {
+            ratio = probe.ratio;
+            wait = Math.min(60, wait * 2);
+          } else {
+            floor = base;
+            easy = 0;
+          }
+          probe = null;
+          again = 0;
+          stale = true;
+        } else if (low && ratio < base - 0.01 && !trial && !climb && again > wait) {
+          probe = { m, ratio };
+          ratio = base;
+          stale = true;
+        } else if (trial) {
           if (m > trial.m * 0.94) {
             ratio = trial.ratio;
             view.ao = trial.ao;
@@ -2139,7 +2183,7 @@ async function boot() {
             stale = true;
           }
           trial = null;
-        } else if (m > 19.5) {
+        } else if (m > slowMs) {
           easy = 0;
           if (climb) {
             ratio = top = climb.ratio;
@@ -2152,11 +2196,14 @@ async function boot() {
             if (view.samples) view.samples = 0;
             else {
               if (view.ao && (m > 30 || ratio < 1.05)) view.ao = false;
-              ratio = Math.max(least, ratio * Math.max(0.7, Math.min(0.92, Math.sqrt(15 / m))));
+              ratio = Math.max(
+                least,
+                ratio * Math.max(0.7, Math.min(0.92, Math.sqrt((low && ratio <= base + 0.01 ? 23 : 15) / m))),
+              );
             }
             stale = true;
           }
-        } else if (m < 17.6 && ++easy > 3) {
+        } else if (m < fastMs && ++easy > 3) {
           easy = 0;
           climb = null;
           if (ratio < top - 0.01) {
