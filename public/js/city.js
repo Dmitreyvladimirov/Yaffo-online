@@ -724,7 +724,17 @@ export class Walls {
   }
 }
 // Static copies of one shape, split into map cells so that far ones are skipped. list: [x,y,z,ry,sx,sy,sz,color?]
-const cells = [];
+// They never move, so they live in a group whose places are not worked out again every frame; once everything has been
+// prepared (pack), the group lists only what is near: the magical look has 13 000 of these, a few hundred of them in reach.
+const cells = [],
+  still = new THREE.Group(),
+  kept = [];
+still.updateMatrixWorld = () => {};
+let packed = false;
+export const pack = () => {
+  packed = true;
+  still.children = kept.filter((m) => m.visible);
+};
 export function inst(scene, geo, mat, list, cast = true, range = 0, track = false, size = 120) {
   if (!list.length) return null;
   const by = new Map();
@@ -754,7 +764,11 @@ export function inst(scene, geo, mat, list, cast = true, range = 0, track = fals
     m.receiveShadow = cast;
     m.frustumCulled = !!range;
     if (range) cells.push({ m, x: x / part.length, z: z / part.length, range: range + size / 2 });
-    scene.add(m);
+    if (range && !track) {
+      if (!still.parent) scene.add(still);
+      still.add(m);
+      kept.push(m);
+    } else scene.add(m);
     out.push(m);
   }
   return range ? out : out[0];
@@ -796,13 +810,15 @@ const movers = [];
 export const mover = (m, R = 260) => movers.push({ m, R });
 export const cull = (p, yaw = 0) => {
   facing(yaw);
+  let fresh = false;
   for (const c of cells) {
     const v = Math.hypot(c.x - p.x, c.z - p.z) < c.range * (c.up && p.y < 4 ? 0.55 : 1);
     if (v !== c.m.visible) {
       c.m.visible = v;
-      cull.dirty = true;
+      cull.dirty = fresh = true;
     }
   }
+  if (fresh && packed) pack();
   for (const t of thins) {
     if (Math.hypot(t.x - p.x, t.z - p.z) < 6 && t.a < 9 && !turned(t.a)) continue;
     cull.dirty = true;
