@@ -17,10 +17,16 @@ const HERO = 'Male_Adult_01',
   };
 
 export async function loadPeople(low, step, only) {
-  const r = await fetch('data/people.json');
-  if (!r.ok) throw Error('people ' + r.status);
-  const rows = await r.json();
+  // bones, movement and the first person come together, everybody else in a file of their own (build/people/split.py)
+  const get = async (n) => {
+      const r = await fetch('data/people/' + n + '.json');
+      if (!r.ok) throw Error('people ' + r.status);
+      return r.json();
+    },
+    rows = await get('core'),
+    more = [...(only || [])].filter((k) => /^(Male|Female|Medical|Business)_/.test(k) && k !== HERO);
   step(0.5);
+  rows.push(...(await Promise.all(more.map(get))));
   const tl = new THREE.TextureLoader(),
     tex = (n, col) =>
       tl.loadAsync('img/people/' + n + '.webp').then((t) => {

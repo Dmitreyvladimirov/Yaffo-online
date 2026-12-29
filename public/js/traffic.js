@@ -70,7 +70,7 @@ export class Traffic {
         true,
         230,
         true,
-      ),
+      )?.forEach((m) => (m.userData.thin = 1)),
     );
     this.park = park;
     this.parked = park.length;
@@ -89,6 +89,7 @@ export class Traffic {
           Array.from({ length: n }, () => [0, -50, 0, 0, 1, 1, 1, '#fff']),
         );
         m.frustumCulled = false;
+        m.userData.thin = 1;
         return m;
       }),
     }));

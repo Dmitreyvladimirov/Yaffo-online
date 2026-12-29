@@ -721,6 +721,7 @@ const T = {
     return o;
   },
   cafe(n = 3) {
+    seat = [];
     const o = [
       cyl(0, 0, 0, 0.2, 0.03, '#26272a'),
       cyl(0, 0.03, 0, 0.025, 0.69, '#26272a'),
@@ -729,6 +730,7 @@ const T = {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + R() * 0.5,
         c = [];
+      seat.push([Math.sin(a) * 0.62, Math.cos(a) * 0.62, a + Math.PI]);
       c.push(box(0, 0.45, 0, 0.38, 0.025, 0.38, '#2d2e31'));
       for (const s of [-1, 1])
         c.push(
@@ -847,6 +849,32 @@ const T = {
     return o;
   },
 };
+let seat = []; // chairs of the cafe table made last
+// where a seller and a buyer stand at each kind of stall: x along it, z to the street
+const SELL = {
+  table: [
+    [0.2, -0.72, 0, 'serve', 0.76],
+    [0.3, 1, Math.PI, 'browse', 0.8],
+  ],
+  rack: [
+    [1.15, 0.1, -0.4, 'phone'],
+    [-0.2, 0.75, Math.PI, 'browse', 1.1],
+  ],
+  rugs: [[1.05, 0.3, -0.3, 'talk']],
+  crates: [
+    [1.3, 0, -0.3, 'phone'],
+    [0.2, 1.15, Math.PI, 'browse', 0.75],
+  ],
+  socks: [[-0.4, 0.8, Math.PI, 'browse', 1.1]],
+  books: [[0, 0.75, Math.PI, 'browse', 0.6]],
+  records: [[0, 0.85, Math.PI, 'browse', 0.7]],
+  pictures: [
+    [1.5, 0.5, -1.2, 'talk'],
+    [2.5, 0.5, 1.6, 'talk'],
+  ],
+  sofa: [[1.45, 0.1, -0.4, 'phone']],
+  chest: [[0.1, 0.95, Math.PI, 'browse', 0.95]],
+};
 // the two sides of the street: a line along the house fronts, s metres from its north-west end, d metres out from the wall
 const NE = { a: [-174.5, -264.2], b: [-158, -243.4] },
   SW = { a: [-191.5, -264.3], b: [-170.6, -234.4] },
@@ -872,8 +900,7 @@ const SET = [
       ['mannequin', 5.6, 0.6],
       ['pot', 7.6, 0.7],
       ['pot', 4.9, 0.6],
-      ['socks', 9.4, 0.9],
-      ['socks', 11.3, 1, 0.15],
+      ['socks', 11.9, 0.7, 0.1],
       ['rack', 12.9, 1.5, 0.3],
       ['crates', 19.7, 1.1],
       ['crates', 21.2, 1.3, -0.1],
@@ -929,8 +956,6 @@ const SET = [
       ['cafe', 5, 1.7],
       ['cafe', 7.8, 1.6],
       ['cafe', 10.6, 1.7],
-      ['cafe', 3.6, 3.4, 0.5],
-      ['cafe', 9, 3.5, 0.3],
       ['parasol', 3.7, 2.4],
       ['parasol', 9.2, 2.4],
       ['pot', 0.7, 0.6],
@@ -1027,6 +1052,7 @@ const WIDE = {
 export const FREE = {};
 export class Bazaar {
   constructor(scene, G, low) {
+    this.people = [];
     const parts = new Map(),
       put = (l, x, z, ry, y = KERB) => {
         const k = `${Math.floor(x / 26)},${Math.floor(z / 26)}`;
@@ -1052,6 +1078,22 @@ export class Bazaar {
         }
         if (low && (kind === 'socks' ? 0 : R() < 0.3)) continue;
         put(T[kind](), x, z, ry, KERB + y);
+        {
+          const id = this.people.length + '' + kind,
+            at = (u, v, a, act, table, seat, pair) =>
+              this.people.push({
+                x: x + Math.cos(ry) * u + Math.sin(ry) * v,
+                z: z - Math.sin(ry) * u + Math.cos(ry) * v,
+                ry: ry + a,
+                do: act,
+                table,
+                seat,
+                pair,
+                id,
+              });
+          if (kind === 'cafe') seat.slice(0, 2).forEach((q) => at(...q, 'drink', 0.745, 0.47));
+          else (SELL[kind] || []).forEach((q, i) => at(...q, undefined, kind === 'pictures' && i > 0));
+        }
         if (y || kind === 'chandelier') continue;
         const w = WIDE[kind] || 0,
           cx = Math.cos(ry),

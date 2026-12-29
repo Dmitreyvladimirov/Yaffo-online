@@ -1,6 +1,8 @@
 // Seven houses around the crossing of Jerusalem Boulevard, rebuilt after street photographs of 2018 (KartaView contributors,
 // CC BY-SA 4.0). Floors, openings, balconies, shutters, colours and shop fronts follow the pictures; outline and height are the city's.
 // Unlike the ordinary houses these have real openings: the wall is cut, glass and shutters stand behind it.
+import { SHOPS, SHOP_CAST, SHOP_GLSL } from './shopfront.js';
+import { skin } from './skin.js';
 import { stone } from './stone.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -11,6 +13,7 @@ import { BLVD, HOMES } from './blvd.js';
 import { MID, MIDS } from './mid.js';
 import { MARKET, MARKETS } from './market.js';
 import { MOSQUE, MOSQUES } from './mosque.js';
+import { GESHER, GESHERS } from './gesher.js';
 import { split } from './detail.js';
 
 export const REAL = {
@@ -23,7 +26,7 @@ export const REAL = {
   1903: { style: 4.8, color: '#d9d4c5', bare: 1 },
   37396: { style: 4.8, color: '#e6dfcb', bare: 1 },
 };
-for (const [id, color] of Object.entries({ ...SIGHTS, ...BLVD, ...MID, ...MARKET, ...MOSQUE }))
+for (const [id, color] of Object.entries({ ...SIGHTS, ...BLVD, ...MID, ...MARKET, ...MOSQUE, ...GESHER }))
   REAL[id] = { style: 4.8, color, bare: 1 };
 const IRON = '#3b3a38',
   WHITE = '#ece9e0',
@@ -99,6 +102,13 @@ export class Front {
       r = hash(++this.n + this.P[0][0]);
     for (let i = 0; i < n; i++) q.set([u.getX(i), u.getY(i), r, kind], i * 4);
     g.setAttribute('q', new THREE.BufferAttribute(q, 4));
+    g.setAttribute(
+      'qs',
+      new THREE.BufferAttribute(
+        new Float32Array(n * 3).map((_, i) => [w, h, y][i % 3]),
+        3,
+      ),
+    );
     g.deleteAttribute('uv');
     this.gl.push(g.translate(x, y + h / 2, z).applyMatrix4(this.F));
   }
@@ -192,8 +202,13 @@ export class Front {
   }
   // what stands in an opening. k: g window, s closed louvres, o louvres open to the sides, d green door, w white rolled blind, h half rolled, l lattice, r roller shutter, S shop, x empty
   fill(q) {
-    const { x, y, w, h, k, col } = q,
+    const { x, y, w, h } = q,
       z = -(q.d || D) + 0.03;
+    let { k, col } = q;
+    if ((k === 'r' || k === 'l') && w > 1.3 && !q.keep && hash(x * 3.7 + w + this.P[0][0]) < 0.8) {
+      k = 'S';
+      col = '#3a3d3f';
+    }
     if (k === 'g') {
       this.pane(x, y, w, h, z - 0.02);
       this.frame(x, y, w, h, z + 0.02, col || WHITE, q.n || Math.max(2, Math.round(w / 0.8)), q.bar);
@@ -1023,13 +1038,17 @@ export function corner(scene, B, G) {
   );
   // glass: at night about half of the rooms are lit; a curtain, a lamp, a shelf are hinted at behind it
   const glass = std(
-    { color: '#33424c', roughness: 0.12, metalness: 0, envMapIntensity: 1.3, side: THREE.DoubleSide },
+    { color: '#10161a', roughness: 0.12, metalness: 0, envMapIntensity: 1.3, side: THREE.DoubleSide },
     {
       key: 'realglass',
-      vHead: 'attribute vec4 q; varying vec2 vU; flat varying vec2 vR;',
-      vMain: 'vU=q.xy; vR=q.zw;',
-      fHead: 'varying vec2 vU; flat varying vec2 vR; float gh(float n){ return fract(sin(n*91.7)*4375.85); }',
-      emissive: `{ vec4 vQ=vec4(vU,vR); float on=vQ.w>.5?step(.22,vQ.z):step(.52,vQ.z); vec2 u=vQ.xy; float a=gh(vQ.z*13.); vec3 w=mix(vec3(1.,.62,.3),vec3(1.,.8,.55),a); if(vQ.w<.5&&a>.86) w=vec3(.45,.6,1.);
+      uniforms: SHOPS,
+      vHead:
+        'attribute vec4 q; attribute vec3 qs; varying vec2 vU; flat varying vec2 vR; flat varying vec3 vQs; flat varying vec3 vWn;',
+      vMain: 'vU=q.xy; vR=q.zw; vQs=qs; vWn=normal;',
+      fHead: `${SHOP_CAST} varying vec2 vU; flat varying vec2 vR; flat varying vec3 vQs; flat varying vec3 vWn; float gh(float n){ return fract(sin(n*91.7)*4375.85); }
+${SHOP_GLSL}`,
+      emissive: `if(vR.y>.5){ vec3 N=normalize(vWn); vec2 rt=vec2(N.z,-N.x); float side=dot(vFogW,N); if(side<0.){ vec2 o=vec2((vU.x-.5)*vQs.x,vU.y*vQs.y+vQs.z), bc=(cameraPosition+vFogW).xz-rt*o.x; vec2 d=vec2(dot(vFogW.xz,rt),vFogW.y)/max(-side,.001); vec4 a=shopAt(bc+N.xz*.6); float k=a.x; if(vR.y>9.5){ k=floor(vR.y-9.5); if(a.x<0.||a.x>100.) a.yz=bc; } else if(k<0.||k>100.){ k=floor(gh(vR.x*5.)*24.99); a=vec4(k,bc,vR.x); }
+      vec2 fq=fwidth(vU)*vQs.xy; float fr=.06+.7*pow(max(0.,1.-max(-side/length(vFogW),0.)),4.); vec3 sc=shopView(k,a,bc,rt,o,d,vQs.x,vQs.y+vQs.z,max(max(fq.x,fq.y),.0005),length(vFogW)); totalEmissiveRadiance+=sc*(1.-fr)*${skin.plain ? 'mix(1.05,1.3,uNight)' : 'mix(.5,1.3,smoothstep(.02,.4,lampAt((cameraPosition+vFogW).xz+N.xz*5.)))'}; } } else { vec4 vQ=vec4(vU,vR); float on=vQ.w>.5?step(.22,vQ.z):step(.52,vQ.z); vec2 u=vQ.xy; float a=gh(vQ.z*13.); vec3 w=mix(vec3(1.,.62,.3),vec3(1.,.8,.55),a); if(vQ.w<.5&&a>.86) w=vec3(.45,.6,1.);
       float cur=smoothstep(.0,.04,abs(u.x-.5)-(.18+.22*gh(vQ.z*7.))), fold=.78+.22*sin(u.x*90.+vQ.z*30.); float room=mix(.42,1.1,u.y)*(1.-.5*smoothstep(.0,.9,length(u-vec2(gh(vQ.z*3.),.85))));
       float sh=1.; if(vQ.w>.5){ float ro=floor(u.y*5.), fy=fract(u.y*5.), k=u.x*11.+gh(ro+vQ.z*9.)*3., it=floor(k), g=gh(it*1.7+ro*5.3+vQ.z*31.), top=.35+.5*gh(g*17.);
         vec3 gc=mix(vec3(.62,.5,.36),.42+.34*cos(6.28*(g+vec3(0.,.12,.24))),.8)*(.6+.6*gh(g*7.)); float in1=step(fy,top)*step(.1,fract(k))*step(.12,fy)*step(u.y,.8)*step(.25,g); w=mix(w*.62,gc*vec3(1.,.8,.55),in1*.8); w*=mix(.35,1.,step(.09,fy)+step(.8,u.y)); w+=vec3(1.,.8,.5)*smoothstep(.05,.0,abs(u.y-.93))*.8; }
@@ -1038,7 +1057,7 @@ export function corner(scene, B, G) {
   );
   const list = [],
     gs = [];
-  const all = { ...PLANS, ...PLACES, ...NOGA_PLANS, ...HOMES, ...MIDS, ...MARKETS, ...MOSQUES },
+  const all = { ...PLANS, ...PLACES, ...NOGA_PLANS, ...HOMES, ...MIDS, ...MARKETS, ...MOSQUES, ...GESHERS },
     ctx = tileArt(scene);
   for (const id in all) {
     const b = B.find((q) => q[0] === +id);

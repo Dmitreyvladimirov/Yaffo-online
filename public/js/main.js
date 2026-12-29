@@ -10,6 +10,7 @@ import { Square, plant } from './square.js';
 import * as THREE from 'three';
 import { Env, U } from './env.js';
 import { buildCity, INSIDE, cull } from './city.js';
+import { openShops } from './shopfront.js';
 import { Person, Crowd, loadPeople } from './people.js';
 import { makeHero } from './walker/walker.js';
 import { skin, loadSkin } from './skin.js';
@@ -29,7 +30,9 @@ import { Past } from './past.js';
 import { Lamps } from './lamps.js';
 import { BigMap } from './bigmap.js';
 import { INK, chart, icon, feet } from './ink.js';
-import { photos, figures } from './cast.js';
+import { portraits } from './cast.js';
+import { Shade } from './shade.js';
+import { Warm } from './warm.js';
 import { Wares } from './wares.js';
 import { Turn, JUMP, reveal } from './turn.js';
 import { Change, fetchOther } from './change.js';
@@ -276,20 +279,20 @@ async function boot() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   let stale = false,
-    shade = 0,
     fov = 52,
     most = Math.min(devicePixelRatio, low ? 1.25 : 1.75),
-    ratio = Math.min(most, Math.max(1, Math.sqrt((low ? 9e5 : 21e5) / (innerWidth * innerHeight))));
+    ratio = Math.min(most, Math.max(1, Math.sqrt((low ? 9e5 : 19e5) / (innerWidth * innerHeight))));
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(58, 1, 0.2, 5200);
-  const env = new Env(scene, renderer, low ? 1024 : 2048);
+  const env = new Env(scene, renderer, low ? 1024 : 2048),
+    shade1 = new Shade(renderer, scene, env, low);
   // keep landmark fronts free of trees, lamps and benches
   const { facing, edges } = await import('./landmarks.js'),
     keep = [
       [w.enter, 1, 0],
       [35628, 1, 0],
       [36846, -1, 0],
-      [8342, -1, 0],
+      [5756, -1, 0],
       [25523, 1, 0],
       [32824, -1, 0],
       [4869, 0.3, 1],
@@ -306,13 +309,16 @@ async function boot() {
   const { plan } = await import('./market.js'),
     { names } = await import('./names.js'),
     { Bazaar } = await import('./bazaar.js'),
-    { Mosque, court } = await import('./mosque.js');
+    { Mosque, court } = await import('./mosque.js'),
+    gesher = await import('./gesher.js');
+  openShops(w, low);
   await tick();
   tidy(B, w);
   plant(w);
   names(w);
   plan(w);
   court(w);
+  gesher.noga(w);
   const { G, trees, fm } = buildCity(scene, w, B, low, bar, { ...LM, ...HOUSES });
   houses(scene, B, G, plate);
   await tick();
@@ -394,6 +400,7 @@ async function boot() {
     bazaar = new Bazaar(scene, G, low),
     mosque = new Mosque(scene, G, low);
   await mosque.ready;
+  gesher.names(scene);
   crowd.spots = square.spots;
   if (JUMP?.folk) crowd.place(JUMP.folk);
   if (JUMP?.ry !== undefined) me.m.rotation.y = JUMP.ry;
@@ -436,12 +443,11 @@ async function boot() {
       low,
       magic.fx,
     );
-  {
-    const q = figures(renderer, scene, crowd, low, U.uTime);
-    INSIDE.uCast.value = q.tex;
-    INSIDE.uCastN.value.set(q.F, q.N);
-  }
-  const film = photos(renderer, scene, crowd, low),
+  const faces = portraits(renderer, scene, crowd, low, U.uTime, skin, (q) => {
+      INSIDE.uCast.value = q.tex;
+      INSIDE.uCastN.value.set(q.F, q.N);
+    }),
+    film = faces.film,
     near = { x: pos.x, z: pos.z },
     news = new News(
       scene,
@@ -465,7 +471,8 @@ async function boot() {
     ),
     wonder = new Wonder(scene, w, G, { quest, venue, trams, news, photos: film, near, low });
   const { comp, view, grade } = picture(renderer, scene, cam, low, env),
-    air = new Air(scene, low, w);
+    air = new Air(scene, low, w),
+    warm = new Warm(renderer, scene, cam, view.rt);
   const size = () => {
     const W = innerWidth,
       H = innerHeight;
@@ -699,6 +706,8 @@ async function boot() {
       street1?.duck(t.on && t.framed());
     },
   });
+  const { Keepers } = await import('./keepers.js'),
+    keepers = new Keepers({ scene, G, low, shops: wares.L, stalls: bazaar.people, seats: !!skin.goods });
   const spots = new Spots(ru),
     music = () => tuner.open(),
     sounds = () => {
@@ -1555,9 +1564,13 @@ async function boot() {
     swing = 0,
     acc = 0,
     slow = 0,
-    frames = 0,
+    gaps = [],
+    sum = 0,
+    tries = 0,
     fpsT = performance.now(),
     trial = null,
+    climb = null,
+    most1 = 4,
     floor = 0,
     top = most,
     easy = 0;
@@ -1697,6 +1710,7 @@ async function boot() {
       play.update(dt, pos, true);
       hero.cloak.visible = hero.lan.visible = !out;
       crowd.update(dt, pos);
+      keepers.update(dt, pos);
       kit.update(dt, pos);
       riders.update(dt, pos);
       traffic.update(dt, { x: pos.x, y: 9, z: pos.z }, trams.cars);
@@ -1719,6 +1733,7 @@ async function boot() {
         wares.update(dt, pos, false);
         play.update(dt, pos, false);
         crowd.update(dt, pos);
+        keepers.update(dt, pos);
         kit.update(dt, pos);
         riders.update(dt, pos);
         traffic.update(dt, pos, trams.cars);
@@ -1836,6 +1851,7 @@ async function boot() {
     }
     swap.update(dt, pos);
     crowd.update(dt, pos);
+    keepers.update(dt, pos);
     kit.update(dt, pos);
     riders.update(dt, pos);
     traffic.update(dt, pos, trams.cars);
@@ -2054,8 +2070,7 @@ async function boot() {
       stale = false;
       size();
     }
-    /* resizing clears the canvas, so only right before drawing */ renderer.shadowMap.autoUpdate = false;
-    if (!(shade++ % (low || ratio < 1 ? 3 : 2))) renderer.shadowMap.needsUpdate = true;
+    /* resizing clears the canvas, so only right before drawing */ shade1.update(dt, pos);
     comp.render();
     if (pend && (snap -= dt) < 0) {
       quest.shot(pend.p.id, cv);
@@ -2088,43 +2103,64 @@ async function boot() {
         $('tramB').hidden = !!ride || onRoof || room;
       }
     }
-    // trade sharpness for smoothness on slower machines
-    // sharpness follows the speed: a step down is taken back when it did not help (a 30 Hz limit, for instance), and the picture sharpens again when there is time to spare
-    {
+    // trade sharpness for smoothness: the pace of the middle frame of a short stretch decides, and the first stretches are short so that
+    // a slow machine finds its size within two seconds. A step that did not help (a 30 Hz limit, for instance) is taken back;
+    // with time to spare the picture sharpens again, and at full sharpness the edges get real multisampling
+    if (started && warm.done && !document.hidden) {
       const now = performance.now(),
-        gap = now - fpsT;
-      frames++;
-      if (gap > 2500) {
-        const fps = (frames / gap) * 1000;
-        frames = 0;
-        fpsT = now;
-        if (started && gap < 4000 && !document.hidden) {
-          if (trial) {
-            if (fps < trial.fps * 1.1) {
-              ratio = trial.ratio;
-              if (trial.ao) view.ao = true;
-              floor = ratio;
-              stale = true;
-            }
-            trial = null;
-          } else if ((fps < 34 && ratio > Math.max(floor, 0.72)) || (fps < 49 && ratio > Math.max(floor, 0.95))) {
-            trial = { fps, ratio, ao: view.ao };
-            if (view.ao && ratio < 1.3) view.ao = false;
-            ratio = Math.max(fps < 34 ? 0.72 : 0.95, ratio * 0.84);
+        g = now - fpsT;
+      fpsT = now;
+      if (g < 250) gaps.push(g);
+      if ((sum += g) > (tries < 4 ? 700 : 2000) && gaps.length > 12) {
+        const m = gaps.sort((a, b) => a - b)[gaps.length >> 1];
+        gaps = [];
+        sum = 0;
+        tries++;
+        const least = low ? 0.8 : 0.72;
+        if (trial) {
+          if (m > trial.m * 0.94) {
+            ratio = trial.ratio;
+            view.ao = trial.ao;
+            view.samples = trial.samples;
+            floor = ratio;
             stale = true;
-            easy = 0;
-          } else if (fps > 56 && ratio < top - 0.01) {
-            if (++easy > 3) {
-              easy = 0;
-              ratio = Math.min(top, ratio * 1.12);
-              stale = true;
+          }
+          trial = null;
+        } else if (m > 19.5) {
+          easy = 0;
+          if (climb) {
+            ratio = top = climb.ratio;
+            view.samples = climb.samples;
+            most1 = climb.samples;
+            climb = null;
+            stale = true;
+          } else if (ratio > Math.max(floor, least) + 0.01 || view.ao || view.samples) {
+            trial = { m, ratio, ao: view.ao, samples: view.samples };
+            if (view.samples) view.samples = 0;
+            else {
+              if (view.ao && (m > 30 || ratio < 1.05)) view.ao = false;
+              ratio = Math.max(least, ratio * Math.max(0.7, Math.min(0.92, Math.sqrt(15 / m))));
             }
-          } else {
-            if (fps < 44 && easy < 0) top = ratio;
-            easy = 0;
+            stale = true;
+          }
+        } else if (m < 17.6 && ++easy > 3) {
+          easy = 0;
+          climb = null;
+          if (ratio < top - 0.01) {
+            climb = { ratio, samples: view.samples };
+            ratio = Math.min(top, ratio * 1.1);
+            stale = true;
+          } else if (!low && !view.samples && most1 > 0) {
+            climb = { ratio, samples: 0 };
+            view.samples = most1;
+            stale = true;
           }
         }
       }
+    } else {
+      gaps = [];
+      sum = 0;
+      fpsT = performance.now();
     }
     if (opening) {
       since ||= now;
@@ -2137,9 +2173,28 @@ async function boot() {
   env.update(9, pos, cam);
   camera(1);
   env.update(0, pos, cam);
-  renderer.setRenderTarget(view.rt);
-  renderer.compile(scene, cam);
-  renderer.setRenderTarget(null);
+  shade1.update(1, pos);
+  // the opening glide and the first steps: only what they see has to be ready before the button lights up
+  {
+    const v = fly;
+    await warm.start(
+      [
+        () => {
+          fly = 1;
+          camera(1);
+        },
+        () => {
+          fly = 0;
+          camera(1);
+        },
+      ],
+      (k) => bar(0.96 + 0.04 * k),
+    );
+    fly = v;
+    camera(0);
+  }
+  frame(performance.now());
+  warm.finish(pos).then(() => faces.load());
   bar(1);
   $('go').disabled = false;
   $('go').textContent = T.walk;
@@ -2224,6 +2279,11 @@ async function boot() {
   }
   if (test)
     window.game = {
+      keepers,
+      faces,
+      warm,
+      shade: shade1,
+      gov: () => ratio,
       open: () => opening?.(),
       press,
       riders,
@@ -2317,7 +2377,11 @@ async function boot() {
       draw: () => comp.render(),
       one: () => frame(last + 16),
     };
-  else requestAnimationFrame(frame);
+  else
+    requestAnimationFrame((t) => {
+      last = t;
+      frame(t);
+    });
 }
 boot().catch((e) => {
   console.error(e);

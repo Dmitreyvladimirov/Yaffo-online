@@ -234,3 +234,67 @@ export function figures(renderer, scene, crowd, low, clock) {
   tex.premultiplyAlpha = true;
   return { tex, F, N: who.length };
 }
+
+// Pictures taken beforehand (build/test/portraits.mjs writes data/cast/): the camera work above took seconds of every start.
+// The windows and frames are empty until load() brings the pictures, after the game has opened. When the cast has changed since the
+// pictures were taken, or #live is in the address, they are taken on the spot as before.
+export function portraits(renderer, scene, crowd, low, clock, skin, put) {
+  const seen = new Set(),
+    who = crowd.a
+      .map((o) => o.p.cast)
+      .filter((k) => !seen.has(k) && seen.add(k))
+      .slice(0, low ? 6 : 16),
+    F = low ? 10 : 16,
+    B = low ? 6 : 8,
+    S = F + B,
+    N = who.length,
+    name = `data/cast/${skin.name}-${low ? 'low' : 'high'}`;
+  if (/live/.test(location.hash)) {
+    const fig = figures(renderer, scene, crowd, low, clock),
+      film = photos(renderer, scene, crowd, low);
+    put(fig);
+    return { film, fig, who, load() {} };
+  }
+  const c = document.createElement('canvas');
+  c.width = c.height = 4;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1a120c';
+  g.fillRect(0, 0, 4, 4);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const eyes = new THREE.DataTexture(new Float32Array(S * N * 4).fill(-9), S, N, THREE.RGBAFormat, THREE.FloatType);
+  eyes.needsUpdate = true;
+  const film = { tex, eyes, id: Object.fromEntries(who.map((k, i) => [k, i])), F, B, S, N, rows: N, canvas: c };
+  const load = async () => {
+    try {
+      const d = await (await fetch(name + '.json')).json();
+      if (d.who.join() !== who.join()) throw Error('the cast has changed, take the portraits again');
+      const pic = async (n) => {
+        const b = await (await fetch(`${name}-${n}.webp`)).blob();
+        return createImageBitmap(b, {
+          imageOrientation: 'flipY',
+          premultiplyAlpha: n === 'figures' ? 'premultiply' : 'none',
+        });
+      };
+      const ft = new THREE.Texture(await pic('figures'));
+      ft.flipY = false;
+      ft.colorSpace = THREE.SRGBColorSpace;
+      ft.needsUpdate = true;
+      renderer.initTexture(ft);
+      put({ tex: ft, F: d.F, N: d.N });
+      if (skin.plain) return;
+      const im = await pic('film');
+      tex.dispose();
+      tex.image = im;
+      tex.flipY = false;
+      tex.needsUpdate = true;
+      renderer.initTexture(tex);
+      eyes.image.data.set(d.eyes);
+      eyes.needsUpdate = true;
+    } catch (e) {
+      console.warn('portraits', e.message);
+    }
+  };
+  return { film, who, load };
+}

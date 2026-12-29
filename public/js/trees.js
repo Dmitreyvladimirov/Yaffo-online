@@ -756,6 +756,7 @@ export class Trees {
           q.castShadow = q.receiveShadow = cast;
           q.frustumCulled = false;
           q.count = 0;
+          q.userData.thin = 1;
           q.setColorAt(0, new THREE.Color());
           scene.add(q);
           return q;
