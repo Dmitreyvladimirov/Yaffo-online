@@ -194,8 +194,83 @@
         background: var(--gold);
         transition: width 0.3s;
       }
-      .ready #load {
+      .ready #load,
+      .ready #wait {
         visibility: hidden;
+      }
+      #wait {
+        display: grid;
+        min-height: 1.35em;
+        font-size: clamp(18px, 2vw, 22px);
+        line-height: 1.35;
+        font-style: italic;
+        text-shadow: 0 1px 8px var(--ink);
+      }
+      #wait span {
+        grid-area: 1/1;
+        opacity: 0;
+        will-change: opacity, transform;
+        animation: say 8s ease-out infinite both;
+      }
+      @keyframes say {
+        0% {
+          opacity: 0;
+          transform: translateY(7px);
+        }
+        4% {
+          opacity: 1;
+          transform: none;
+        }
+        21% {
+          opacity: 1;
+          transform: none;
+        }
+        25%,
+        100% {
+          opacity: 0;
+          transform: translateY(-7px);
+        }
+      }
+      #load {
+        position: relative;
+      }
+      #load::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 30%;
+        background: linear-gradient(90deg, transparent, #fff9, transparent);
+        animation: glint 1.9s linear infinite;
+        will-change: transform;
+      }
+      @keyframes glint {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(340%);
+        }
+      }
+      .ready #load::after {
+        animation: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #load::after {
+          display: none;
+        }
+        @keyframes say {
+          0% {
+            opacity: 0;
+          }
+          4%,
+          21% {
+            opacity: 1;
+          }
+          25%,
+          100% {
+            opacity: 0;
+          }
+        }
       }
       .hud {
         opacity: 0;
@@ -1433,11 +1508,13 @@
     </div>
     <div class="pad" id="title"
       ><h1 id="h1">The Lamplighter of Jaffa</h1><p id="lead" data-t="lead"></p><div id="load"><div id="bar"></div></div
+      ><div id="wait" aria-hidden="true"></div
       ><div class="row"
         ><button id="go" disabled data-t="load"></button><button id="ui"></button><button id="world"></button
         ><div id="keys"></div></div
     ></div>
     <div id="fade"></div>
+    <script src="js/waiting.js"></script>
     <script type="module" src="js/main.js"></script>
   </body>
 </html>
