@@ -1,7 +1,8 @@
-// Everyday wonders: candles that float, owls with the post, portraits that look back.
+// Everyday wonders: oranges that float and glow, owls with the post, film stills that look back.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { U, std, patch } from './env.js';
+import { thin } from './city.js';
 import { film } from './news.js';
 
 const paint = (g, c, wing = 0, head = 0) => {
@@ -100,19 +101,27 @@ export class Wonder {
     this.o = new THREE.Object3D();
     const r = Math.random,
       R = [near, ...quest.R];
-    /* candles: above the squares while lamps burn around them, always in the great hall */
+    /* glowing Jaffa oranges: above the squares while lamps burn around them, always in the great hall */
     const cg = mergeGeometries([
-      paint(new THREE.CylinderGeometry(0.021, 0.024, 0.24, 7, 3).translate(0, 0.12, 0), '#fff0d0'),
-      paint(new THREE.SphereGeometry(0.019, 5, 4).scale(0.6, 2.2, 0.6).translate(0.012, 0.2, 0.012), '#fff0d0'),
-      paint(new THREE.SphereGeometry(0.02, 6, 5).scale(1, 2.3, 1).translate(0, 0.3, 0), '#ff0000'),
+      paint(new THREE.SphereGeometry(0.088, 9, 6).scale(1, 0.94, 1).translate(0, 0.12, 0), '#ff7a14'),
+      paint(new THREE.CylinderGeometry(0.005, 0.007, 0.05, 5).translate(0, 0.22, 0), '#4d5a22'),
+      ...[-1, 1].map((q) =>
+        paint(
+          new THREE.SphereGeometry(0.05, 7, 4)
+            .scale(1, 0.12, 0.45)
+            .rotateZ(q * 0.5)
+            .translate(q * 0.045, 0.225 + q * 0.006, 0),
+          '#4f8a34',
+        ),
+      ),
     ]);
     const cm = (hall) =>
       patch(new THREE.MeshBasicMaterial({ vertexColors: true }), {
         key: 'candle' + hall,
         vHead: 'varying float vCy; varying float vCp;',
-        vPos: `{ float ph=instanceMatrix[3].x*3.1+instanceMatrix[3].z*1.7; vCp=ph; vCy=position.y; if(position.y>.245) transformed.xz*=1.+.25*sin(uTime*13.+ph); if(position.y>.29) transformed.x+=.008*sin(uTime*7.+ph); transformed.y+=sin(uTime*.8+ph)*.14; }`,
+        vPos: `{ float ph=instanceMatrix[3].x*3.1+instanceMatrix[3].z*1.7; vCp=ph; vCy=position.y; transformed.y+=sin(uTime*.8+ph)*.14; }`,
         fHead: 'varying float vCy; varying float vCp;',
-        color: `{ float k=${hall ? '1.' : 'smoothstep(.03,.2,lampAt((cameraPosition+vFogW).xz))*(.25+.75*uNight)'}; if(k<.03) discard; bool fl=diffuseColor.g<.01; diffuseColor.rgb=fl?mix(vec3(5.,1.9,.4),vec3(6.,4.2,1.9),(1.-smoothstep(.28,.34,vCy)))*(.85+.15*sin(uTime*11.+vCp)):mix(vec3(.2,.12,.07),vec3(1.7,.95,.42),pow(clamp(vCy/.24,0.,1.),2.2)); diffuseColor.rgb*=k; }`,
+        color: `{ float k=${hall ? '1.' : 'smoothstep(.03,.2,lampAt((cameraPosition+vFogW).xz))*(.25+.75*uNight)'}; if(k<.03) discard; diffuseColor.rgb*=diffuseColor.r>.5?mix(2.6,.75,clamp((vCy-.04)/.17,0.,1.))*(1.+.12*sin(uTime*2.3+vCp)):.8; diffuseColor.rgb*=k; }`,
       });
     const put = (L, hall) => {
       const m = new THREE.InstancedMesh(cg, cm(hall), L.length);
@@ -144,6 +153,7 @@ export class Wonder {
       I.push([v.x, 4.5 + r() * 1.9, v.z, 0.8 + r() * 0.5]);
     }
     this.hall = put(I, 1);
+    thin(this.out, 75);
     /* owls */
     const om = (f) =>
       std(
@@ -194,7 +204,7 @@ export class Wonder {
       };
     });
     this.air = birds(true, this.fl.length);
-    /* portraits in the hall: gilded frames in three rows between the pilasters */
+    /* film stills in the hall: dark frames with perforation, like strips of film, in three rows between the pilasters */
     const fr = [],
       pic = [],
       N = photos.N;
@@ -223,21 +233,19 @@ export class Wonder {
                 );
               }
             };
-          prof(W + t, H + t, 0.07, t, '#b98336');
-          prof(W + t * 2, H + t * 2, 0.04, t * 0.7, '#7a4e1c');
-          for (const [a, b] of [
-            [-1, -1],
-            [1, -1],
-            [-1, 1],
-            [1, 1],
-            [0, 1.0],
-          ])
-            fr.push(
-              paint(
-                ball(a ? 0.07 : 0.09, a * (W / 2 + t * 0.6), b * (H / 2 + t * 0.7), 0.05, 1, 1, 0.6),
-                '#e0ab55',
-              ).applyMatrix4(M),
-            );
+          prof(W + t, H + t, 0.05, t * 1.5, '#15120f');
+          for (let q = 0, n = Math.round(H / 0.11); q < n; q++)
+            for (const a of [-1, 1])
+              fr.push(
+                paint(
+                  new THREE.BoxGeometry(0.045, 0.05, 0.004).translate(
+                    a * (W / 2 + t * 0.55),
+                    (q / (n - 1) - 0.5) * H,
+                    0.052,
+                  ),
+                  '#ffe2a6',
+                ).applyMatrix4(M),
+              );
           const p = new THREE.PlaneGeometry(W, H).translate(0, 0, 0.03).applyMatrix4(M);
           p.setAttribute(
             'who',
@@ -253,7 +261,7 @@ export class Wonder {
     const fm = new THREE.Mesh(
         mergeGeometries(fr),
         std(
-          { vertexColors: true, roughness: 0.35, metalness: 0.6 },
+          { vertexColors: true, roughness: 0.5, metalness: 0.1 },
           { key: 'gilt', emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*.16;' },
         ),
       ),
@@ -277,7 +285,8 @@ export class Wonder {
   }
   update(dt, room) {
     this.hall.visible = room;
-    this.out.visible = !room;
+    if (room) this.out.visible = false;
+    else this.out.visible = this.out.count > 0;
     this.air.visible = this.per.visible = !room;
     if (room) return;
     this.fl.forEach((f, i) => {

@@ -10,10 +10,6 @@ Checked 2026-12-29 on the source page of each track. Changes made to every file:
 | Shuk Live | Drum Solo | Turku, Nomads of the Silk Road | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [page](https://freemusicarchive.org/music/Turku_Nomads_of_the_Silk_Road/Alleys_of_Istanbul/09_-Drum_Solo/) |
 | Shuk Live | Mastoom Mastoom Asmar Asmar | Turku, Nomads of the Silk Road | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [page](https://freemusicarchive.org/music/Turku_Nomads_of_the_Silk_Road/Alleys_of_Istanbul/Mastoom_Mastoom___Asmar_AsmarMP3/) |
 | Shuk Live | Harman Dali | Turku, Nomads of the Silk Road | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [page](https://freemusicarchive.org/music/Turku_Nomads_of_the_Silk_Road/Alleys_of_Istanbul/12_-Harman_Dali/) |
-| Shuk Live | Freylakhs fun der Khupe | Dan Wielunski / South of Delancey | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) | [page](https://archive.org/details/DanWielunskiFreylakhsfunderKhupe) |
-| Shuk Live | Lachaim | Kevin MacLeod | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [page](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100412) |
-| Shuk Live | Balkan Gypsy Party | John Bartmann | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [page](https://freemusicarchive.org/music/John_Bartmann/Public_Domain_Soundtrack_Music_Album_One/balkan-gypsy-party/) |
-| Shuk Live | Klezmer Kowboy | Toby Darling | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [page](https://archive.org/details/jamendo-353445) |
 | Lamplighter Radio | Fairy Waltz | Geoff Harvey (Purple Planet Music) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [page](https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/fairy-waltz/) |
 | Lamplighter Radio | The Hidden Diamonds | Geoff Harvey (Purple Planet Music) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [page](https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/the-hidden-diamonds/) |
 | Lamplighter Radio | Ways of the Wizard | Geoff Harvey (Purple Planet Music) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [page](https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/magical-scenes/ways-of-the-wizard/) |
@@ -47,6 +43,20 @@ Checked 2026-12-29 on the source page of each track. Changes made to every file:
 | Lamplighter Radio | The Magic Teapot | Geoff Harvey (Purple Planet Music) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [page](https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/beautiful-worlds/the-magic-teapot/) |
 | Lamplighter Radio | The Lights of the Village | Geoff Harvey (Purple Planet Music) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [page](https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/beautiful-worlds/the-lights-of-the-village/) |
 | Lamplighter Radio | Castle in the Mist | Geoff Harvey (Purple Planet Music) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [page](https://freemusicarchive.org/music/geoff-harvey-purple-planet-music/beautiful-worlds/castle-in-the-mist/) |
+| Jaffa Groove | Baghdad Night | Soundrider (YSG) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/jamendo-631486) |
+| Jaffa Groove | Bedouin | Soundrider (YSG) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/jamendo-631487) |
+| Jaffa Groove | Abu Dhabi | Soundrider (YSG) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/jamendo-632793) |
+| Jaffa Groove | The Caliph | Soundrider (YSG) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/jamendo-632794) |
+| Jaffa Groove | Quicksand | Soundrider (YSG) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/jamendo-631485) |
+| Jaffa Groove | Emirates | Soundrider (YSG) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/jamendo-632795) |
+| Jaffa Groove | Desert Storm | Soundrider (YSG) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/jamendo-631489) |
+| Jaffa Groove | Scorpio | Soundrider (YSG) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/jamendo-632797) |
+| Jaffa Groove | Arabic Nights | nemphirex | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/jamendo-131595) |
+| Jaffa Groove | Oasis | Christian-Z | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/jamendo-172262) |
+| Jaffa Groove | Oasis, Pt. 3 | Christian-Z | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/jamendo-172262) |
+| Jaffa Groove | The Note | Khaled Dajani | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/Khaled-TheRabbitHole) |
+| Jaffa Groove | The Rabbit Hole | Khaled Dajani | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [page](https://archive.org/details/Khaled-TheRabbitHole) |
+| Jaffa Groove | Arabic/India Hip-Hop Instrumental | Cely Grande | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0) | [page](https://archive.org/details/ArabicindiaHip-hopInstrumentalprod.ByCelyGrande) |
 | Lamplighter Radio | The Lamplighter's Waltz | Own piece of this project (build/music/theme.py) | Own work | music/lamplighter.mp3 |
 
 ## Ya Habibi TV

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, patch, U } from './env.js';
-import { along, inst, rng } from './city.js';
+import { along, inst, mover, rng, behind } from './city.js';
 import { skin } from './skin.js';
 
 export class Traffic {
@@ -115,6 +115,7 @@ export class Traffic {
       ),
     );
     this.L = inst(scene, ...pool(), Array(n).fill([0, -50, 0, 0, 1, 1, 1]), false);
+    for (const m of this.M) mover(m, 240);
     for (const m of this.M)
       m.geometry.setAttribute('aS', (m.aS = new THREE.InstancedBufferAttribute(new Float32Array(m.count * 2), 2)));
     this.S = inst(scene, ...smoke(U.uTime), Array(n).fill([0, -50, 0, 0, 1, 1, 1]), false);
@@ -154,7 +155,13 @@ export class Traffic {
       };
     COACH.forEach((_, k) => {
       const L = this.park
-          .filter((c) => c.kind === k && !c.up && (c.D = Math.hypot(c[0] - p.x, c[2] - p.z)) < this.T[1].far)
+          .filter(
+            (c) =>
+              c.kind === k &&
+              !c.up &&
+              (c.D = Math.hypot(c[0] - p.x, c[2] - p.z)) < this.T[1].far &&
+              !behind(c[0], c[2], p, 14),
+          )
           .sort((a, b) => a.D - b.D),
         now = new Map();
       let j = 0;
@@ -190,6 +197,7 @@ export class Traffic {
           put(c, m, i, 1);
         }
         m.userData.n = s.length;
+        m.visible = s.length > 0;
       }
       this.next1 = (this.next1 || []).concat([...now.keys()]);
     });

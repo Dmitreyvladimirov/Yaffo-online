@@ -1,6 +1,9 @@
 // Shop signs and house numbers. Names and kinds of business come from the municipal registers, the look of the boards is ours.
 import * as THREE from 'three';
 import { std, canvasTex } from './env.js';
+import { ARABIC, BOARD } from './names.js';
+const AR = /[\u0600-\u06ff]/,
+  KUFI = '"Noto Kufi Arabic","Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif';
 
 // board and lettering by kind: food, general, fashion, workshop, groceries, art, hair and beauty, office, -, closed
 const LOOK = [
@@ -68,7 +71,9 @@ export function signs(scene, w, low) {
           x = (i % NX) * CW,
           y = ((i / NX) | 0) * CH,
           L = LOOK[s[4]] || LOOK[1],
-          [bg, fg] = L[(n * 7 + s[5].length) % L.length],
+          [bg, fg] = BOARD[s[5]] || L[(n * 7 + s[5].length) % L.length],
+          ar = ARABIC[s[5]] || (AR.test(s[5]) ? s[5] : ''),
+          he = ar === s[5] ? '' : s[5],
           asp = s[3] / 10 / 0.62,
           sx = CW / (CH * asp);
         g.save();
@@ -82,9 +87,25 @@ export function signs(scene, w, low) {
         g.translate(x + CW / 2, y + CH * 0.53);
         g.scale(sx, 1);
         g.fillStyle = fg;
-        g.font = `${n % 3 ? 700 : 600} ${CH * 0.66}px ${n % 2 ? 'Rubik,' : ''}"Secular One",Arial,sans-serif`;
-        g.fillText(s[5], 0, 0, CH * asp * 0.92);
-        g.restore();
+        g.direction = he && !/[\u0590-\u05ff]/.test(he) ? 'ltr' : 'rtl';
+        const ink = (t, x, z, w, f) => {
+            g.font = f(z);
+            const k = g.measureText(t).width / w;
+            if (k > 1.25) g.font = f((z / k) * 1.25);
+            g.fillText(t, x, 0, w);
+          },
+          H1 = (z) => `${n % 3 ? 700 : 600} ${z}px ${n % 2 ? 'Rubik,' : ''}"Secular One",Arial,sans-serif`,
+          A1 = (z) => `700 ${z}px ${KUFI}`,
+          W1 = CH * asp;
+        if (!ar) {
+          g.font = H1(CH * 0.66);
+          g.fillText(he, 0, 0, W1 * 0.92);
+        } else if (!he) ink(ar, 0, CH * 0.56, W1 * 0.92, A1);
+        else {
+          ink(he, W1 * 0.25, CH * 0.58, W1 * 0.45, H1);
+          ink(ar, -W1 * 0.25, CH * 0.5, W1 * 0.45, A1);
+        }
+        /* Hebrew to the right, Arabic to the left of it */ g.restore();
       }
     });
     const P = [],

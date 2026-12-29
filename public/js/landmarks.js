@@ -547,18 +547,7 @@ export class Landmarks {
         this.push(new THREE.CircleGeometry(0.2, 12).translate(0, top + 2.95, 0.43), dk);
       }
     }
-    // minaret of the Mahmoudiya Mosque, seen from the square
-    {
-      this.frame({ x: -283, z: -328, nx: 0, nz: 1 });
-      const c = (a, b, h, y, m, n = 12) =>
-        this.push(new THREE.CylinderGeometry(a, b, h, n).translate(0, y + h / 2, 0), m);
-      c(1.35, 1.6, 21, 0, M.stone);
-      c(2.1, 1.4, 0.8, 21, M.white);
-      c(2.1, 2.1, 0.8, 21.8, M.white);
-      c(1, 1.1, 5, 22, M.stone);
-      c(1.3, 1.1, 0.4, 27, M.white);
-      c(0, 1.2, 3.4, 27.4, M.green);
-    }
+    // the Mahmoudiya Mosque with its minaret is in mosque.js
     for (const [m, l] of this.bag) {
       const o = new THREE.Mesh(mergeGeometries(l), m);
       o.castShadow = o.receiveShadow = true;

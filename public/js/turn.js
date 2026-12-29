@@ -138,6 +138,7 @@ export class Turn {
   }
   // cv has just been drawn: keep its picture and open the page again in the other look
   leave(cv, cam, state) {
+    state.t0 = Date.now();
     const s = Math.min(1, 1280 / cv.width),
       c = document.createElement('canvas');
     c.width = (cv.width * s) | 0;
@@ -153,8 +154,8 @@ export class Turn {
         return false;
       }
     }
-    window.cover?.(o);
-    setTimeout(() => location.reload(), 60);
+    window.veil?.(o);
+    setTimeout(() => location.reload(), 260);
     return true;
   }
 }
@@ -171,12 +172,13 @@ export function reveal(done) {
     end();
     return;
   }
+  if (window.veil?.open(end)) return;
   const [u, v] = JUMP.at,
     X = u * innerWidth,
     Y = v * innerHeight,
     R = Math.hypot(Math.max(X, innerWidth - X), Math.max(Y, innerHeight - Y)) + 160,
     ring = el.querySelector('i'),
-    pic = el.querySelector('div'),
+    pic = el.querySelector('img') || el.querySelector('div'),
     T = 2300;
   let last = 0,
     sum = 0,

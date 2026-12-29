@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, canvasTex, U } from './env.js';
-import { Person, lib } from './people.js';
+import { lib } from './people.js';
+import { Strider } from './walker/strider.js';
 import { HAT, hatMat, lanternGeo, brass, flame } from './hero.js';
 
 const paint = (g, col) => {
@@ -676,20 +677,12 @@ const GEAR = {
   ],
   wizard: () => [HAT('#41256b', '#ffc861').scale(1.2, 1.25, 1.2).rotateX(-0.12).translate(0, 0.026, 0)],
   pupil: () => [
-    HAT('#17161f', '#e8722a').scale(1.1, 1.05, 1.1).rotateX(-0.12).translate(0, 0.026, 0),
-    ...Array.from({ length: 16 }, (_, i) => {
-      const a = (i / 16) * 6.283;
-      return paint(
-        ball(0.034, Math.sin(a) * 0.088, -0.185 + Math.cos(a) * -0.012, Math.cos(a) * 0.088 - 0.02, 1, 1.15, 1, 8),
-        i % 2 ? '#1c5660' : '#e8722a',
-      );
-    }),
-    ...Array.from({ length: 7 }, (_, i) =>
-      paint(
-        new THREE.BoxGeometry(0.075, 0.062, 0.022).translate(0.05, -0.24 - i * 0.06, 0.115 + i * 0.004),
-        i % 2 ? '#1c5660' : '#e8722a',
-      ),
-    ),
+    ...wrap('#e8722a', '#ffd27a'),
+    ...[
+      [0.1, 0.07, 0.05],
+      [0.115, 0.03, 0.02],
+      [0.085, 0.1, 0.02],
+    ].map((q) => paint(ball(0.021, ...q, 1, 1, 1, 8), '#fff6e4')),
   ],
   lamp: () => [HAT('#2b3f2f', '#e8a04a').scale(1.12, 1.12, 1.12).rotateX(-0.12).translate(0, 0.026, 0)],
   brim: () => [HAT('#1d2f52', '#59e0cf').scale(1.12, 1.12, 1.12).rotateX(-0.12).translate(0, 0.026, 0)],
@@ -1222,14 +1215,14 @@ export const CAST = {
     },
   },
   student: {
-    leg: '#17161f',
+    leg: '#24404a',
     b: 'Female_Adult_08',
     s: { off: 0.02, wide: 0.05 },
     r: { x: 0.3, z: 0.27, y1: 0.22, open: 0.5, folds: 7, deep: 0.05 },
     h: ['pupil'],
     c: 'birds',
     d: (p, b) => {
-      p.all('#1b1a26');
+      p.all('#2d7482');
       p.folds(7, 0, 1);
       p.hem(0.24, 0.02, '#e8722a');
       if (!b) {
@@ -1357,7 +1350,7 @@ export function dressed(scene, id, slow) {
     id = ok[id.length % ok.length];
   } // phones carry fewer bodies
   const c = CAST[id],
-    p = new Person(scene, c.b, slow),
+    p = new Strider(scene, c.b, slow),
     o = sew(id);
   p.cast = id;
   p.m.geometry = o.body;
@@ -1470,7 +1463,10 @@ export function dressed(scene, id, slow) {
       );
       p.m.add(p.bow);
     }
-    p.after = (far) => hold(p, far < 60);
+    p.after = (far) => {
+      p.near = far < 30;
+      hold(p, far < 60);
+    };
     hold(p);
   }
   return p;

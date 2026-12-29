@@ -1,6 +1,7 @@
 // Street name signs, corner plates and bus shelters. Shapes and lettering follow photographs of the real ones in Tel Aviv-Yafo:
 // the older light box with rounded corners, the newer white flag with a blue edge, the blue corner plate, the glass bus shelter.
 // Names in Arabic appear only where an open source has them (Ministry of Transport stop names, OpenStreetMap); otherwise the line is left out.
+import { thin } from './city.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { skin } from './skin.js';
@@ -429,6 +430,7 @@ export class Streets {
         q.castShadow = true;
         q.frustumCulled = false;
         scene.add(q);
+        thin(q, 170);
       };
     const C = '#8b8478',
       K = skin.plain ? '#8d9295' : '#4a443c',

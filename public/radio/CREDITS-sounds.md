@@ -32,3 +32,12 @@ All recordings are from Freesound.org, licences checked on each page 2026-12-29.
 | stepGrass.mp3 | [footsteps grass.wav](https://freesound.org/people/Yuval/sounds/206030/) | Yuval | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | stepSand.mp3 | [01 Footsteps Sand.mp3](https://freesound.org/people/Coral_Island_Studios/sounds/459449/) | Coral_Island_Studios | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | stepDirt.mp3 | [Footsteps Dirt Gravel](https://freesound.org/people/PotatokingXII/sounds/352870/) | PotatokingXII | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+## Voices of passers-by (`speech/`)
+
+Changes: cut into short lines, silence trimmed, low rumble filtered, loudness levelled, re-encoded to MP3. The lines are put together into short dialogues by us; the speakers did not talk to each other.
+
+| Files | Recording | Author | Licence |
+|---|---|---|---|
+| ar-*.mp3 | [Omnilingual ASR Corpus, North Levantine Arabic (apc_Arab)](https://huggingface.co/datasets/facebook/omnilingual-asr-corpus) | Meta and the recorded speakers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| he-*.mp3, en-*.mp3, ru-*.mp3 | [Common Voice 22.0](https://commonvoice.mozilla.org/) | Mozilla Common Voice contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |

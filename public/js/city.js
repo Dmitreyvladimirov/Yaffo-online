@@ -759,8 +759,71 @@ export function inst(scene, geo, mat, list, cast = true, range = 0, track = fals
 export const upper = (ms) => {
   for (const c of cells) if (ms?.includes(c.m)) c.up = true;
 }; // things on the roofs: seen from the street only close by
-export const cull = (p) => {
+// street furniture spread over the whole city: only the pieces within R metres stay in the instance buffer
+// and, beyond a short circle round the player, only those in front of the camera. Colours, where there are any, move along.
+const thins = [],
+  look = { x: 0, z: 0, a: 9 };
+export const thin = (m, R) =>
+  thins.push({
+    m,
+    R,
+    A: m.instanceMatrix.array.slice(),
+    C: m.instanceColor?.array.slice(),
+    n: m.count,
+    x: 1e9,
+    z: 1e9,
+    a: 9,
+  });
+// is a place behind the back of the camera and out of reach of its shadows
+export const behind = (x, z, p, near = 36) => {
+  const dx = x - p.x,
+    dz = z - p.z,
+    d = Math.hypot(dx, dz);
+  return look.a < 9 && d > near && dx * look.x + dz * look.z < d * 0.1;
+};
+const turned = (a) => Math.abs(Math.atan2(Math.sin(look.a - a), Math.cos(look.a - a))) > 0.3;
+export const facing = (yaw) => {
+  look.a = yaw;
+  look.x = -Math.sin(yaw);
+  look.z = -Math.cos(yaw);
+};
+// moving things: hidden when all of them are far away, no shadow beyond its reach
+const movers = [];
+export const mover = (m, R = 260) => movers.push({ m, R });
+export const cull = (p, yaw = 0) => {
+  facing(yaw);
   for (const c of cells) c.m.visible = Math.hypot(c.x - p.x, c.z - p.z) < c.range * (c.up && p.y < 4 ? 0.55 : 1);
+  for (const t of thins) {
+    if (Math.hypot(t.x - p.x, t.z - p.z) < 6 && t.a < 9 && !turned(t.a)) continue;
+    t.x = p.x;
+    t.z = p.z;
+    t.a = look.a;
+    const B = t.m.instanceMatrix.array;
+    let n = 0;
+    for (let i = 0; i < t.n; i++) {
+      const k = i * 16;
+      if (Math.hypot(t.A[k + 12] - p.x, t.A[k + 14] - p.z) < t.R && !behind(t.A[k + 12], t.A[k + 14], p)) {
+        if (t.C) t.m.instanceColor.array.set(t.C.subarray(i * 3, i * 3 + 3), n * 3);
+        B.set(t.A.subarray(k, k + 16), n++ * 16);
+      }
+    }
+    const I = t.m.instanceMatrix;
+    I.clearUpdateRanges();
+    I.addUpdateRange(0, n * 16);
+    if (t.C) t.m.instanceColor.needsUpdate = true;
+    t.m.count = n;
+    t.m.visible = n > 0;
+    t.m.instanceMatrix.needsUpdate = true;
+  }
+  for (const { m, R } of movers) {
+    const A = m.instanceMatrix.array;
+    let d = 1e9;
+    for (let i = 0; i < m.count; i++)
+      if (A[i * 16 + 13] > -20 && !behind(A[i * 16 + 12], A[i * 16 + 14], p, 45))
+        d = Math.min(d, Math.hypot(A[i * 16 + 12] - p.x, A[i * 16 + 14] - p.z));
+    m.visible = d < R;
+    m.castShadow = d < 64;
+  }
 };
 const inside = (r, x, z) => {
   let c = false;

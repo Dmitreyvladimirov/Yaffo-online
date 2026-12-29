@@ -2,6 +2,7 @@
 // Shared by both looks: everything that differs comes through o.skin. Needs from the core only positions, never the insides of the hero or of the camera.
 // Nothing leaves the browser: no server, no upload. The name is drawn on the player's own picture and kept in this browser.
 import * as THREE from 'three';
+import { Stroll } from './stroll.js';
 
 const W = 1080,
   H = 1280,
@@ -16,6 +17,7 @@ const UI = {
   cam: L('Camera', 'Камера'),
   walk: L('Walk', 'Прогулка'),
   over: L('You have seen it all. Now take a picture for a friend', 'Всё увидено. Теперь сделай снимок для друга'),
+  finds: L('finds', 'находки'),
   free: L('Any picture will do', 'Подойдёт любой кадр'),
   mine: L('Your front page', 'Твоя первая полоса'),
   shoot: L('Take the picture', 'Снять'),
@@ -39,36 +41,6 @@ const UI = {
     'Чтобы сохранить, задержи палец на картинке или нажми правой кнопкой',
   ),
 };
-
-// A walk of a few easy steps to the best places: go there, look, read. The texts behind 'place' are the sourced notes of landmarks.js
-const WALK = [
-  { id: 'clock', place: 1, t: L('Check the time at the Clock Tower', 'Сверь время с Часовой башней') },
-  {
-    id: 'lantern',
-    plain: 1,
-    t: L('Find the street lamp with a green flame and touch it', 'Найди уличный фонарь с зелёным огнём и коснись его'),
-  },
-  {
-    id: 'tram',
-    t: L('Ride the tram for one stop', 'Проедь одну остановку на трамвае'),
-    n: L('The tracks and the stops follow the real Red Line', 'Пути и остановки повторяют настоящую Красную линию'),
-  },
-  {
-    id: 'alhambra',
-    place: 1,
-    t: L('See the cinema where Umm Kulthum sang', 'Посмотри на кинотеатр, где пела Умм Кульсум'),
-  },
-  { id: 'tatosian', place: 1, t: L('Find the round window of Tatosian House', 'Найди круглое окно дома Татосяна') },
-  {
-    id: 'sky',
-    fly: 1,
-    t: L('Take the broom above the roofs', 'Поднимись на метле над крышами'),
-    n: L(
-      'The outlines and heights of the houses come from the city register',
-      'Контуры и высоты домов взяты из городского реестра',
-    ),
-  },
-];
 
 // Headlines. {N} name, {A} address or name of the house, {y} height, {n} number, {w} who else, {c} cat, {t} time. Russian ones stay in the present tense, so that they fit anybody.
 const HEADS = {
@@ -211,13 +183,16 @@ export class Press {
       name: typeof m.name === 'string' ? m.name.slice(0, 18) : '',
       used: T(m.used),
       walk: [...new Set([...T(m.walk), ...T(this.done)])],
+      finds: T(m.finds),
     };
-    this.list = WALK.filter((q) => (!q.fly || this.canFly) && (!q.plain || !this.canFly));
     this.byId = new Map(this.B.map((b) => [b[0], b]));
     this.en = new Map(this.w.names.map((n) => [n[0], n[1]]));
     this.places = new Map(this.quest.R.map((r) => [r.p.b, r.p]));
     this.addrs = new Map();
-    if (!this.done && !this.step) this.mem.walk = [];
+    this.walk = new Stroll(this);
+    if (!this.done && !this.walk.left.length) {
+      this.mem.walk = [];
+    } // a finished walk starts again, the finds stay
     document.head.append(el('style', { textContent: css }));
     this.flash = el('div', { id: 'pflash' });
     document.body.append(this.flash);
@@ -305,88 +280,50 @@ export class Press {
     if (/^(Escape|KeyP)$/.test(e.code)) this.toggle(false);
     if (e.code === 'KeyZ') this.zoom = (Math.round(this.zoom) + 1) % 3;
   }
-  get step() {
-    return this.list.find((q) => !this.mem.walk.includes(q.id));
-  }
   store() {
     try {
       localStorage.setItem(KEY, JSON.stringify(this.mem));
     } catch {}
   }
   // the line on the button: where to go next, which way and how far
-  goal(q) {
-    return q?.id === 'lantern'
-      ? this.lantern
-      : q?.place
-        ? this.quest.R.find((r) => r.p.id === q.id)
-        : q?.id === 'tram' && !this.riding?.()
-          ? this.trams.stops.reduce((a, b) =>
-              Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < Math.hypot(a.x - this.pos.x, a.z - this.pos.z) ? b : a,
-            )
-          : null;
-  }
   label() {
-    const q = this.step,
-      g = this.goal(q),
-      done = this.list.filter((k) => this.mem.walk.includes(k.id)).length;
+    const W = this.walk,
+      q = W.step,
+      g = W.goal(q),
+      F = W.finds.filter((k) => this.mem.finds.includes(k)).length;
     this.arrow = el('i', { textContent: '↑' });
     this.dist = el('small');
     this.btn.replaceChildren(
       el(
         'span',
         {},
-        el('small', { textContent: `${this.t('walk')} · ${done}/${this.list.length}` }),
-        q ? q.t[this.i] : this.t('over'),
+        el('small', {
+          textContent: `${this.t('walk')} · ${W.list.length - W.left.length}/${W.list.length}${F ? ` · ${this.t('finds')} ${F}/${W.finds.length}` : ''}`,
+        }),
+        q ? W.text(q) : this.t('over'),
       ),
       ...(g ? [el('span', { className: 'way' }, this.arrow, this.dist)] : []),
       el('span', { className: 'cam' }, el('b', { textContent: 'P' }), el('small', { textContent: this.t('cam') })),
     );
+    this.told = q && W.text(q);
     this.way();
   }
-  way() {
-    const g = this.goal(this.step);
-    if (!g) return;
+  // angle to a place, seen from the camera: 0 ahead, positive to the right
+  bearing(g) {
     const c = this.cam.position,
       a = Math.atan2(this.pos.x - c.x, this.pos.z - c.z) - Math.atan2(g.x - this.pos.x, g.z - this.pos.z);
-    this.arrow.style.transform = `rotate(${a}rad)`;
-    this.dist.textContent = `${Math.round(Math.hypot(g.x - this.pos.x, g.z - this.pos.z) / 5) * 5} ${L('m', 'м')[this.i]}`;
+    return Math.atan2(Math.sin(a), Math.cos(a));
   }
-  stroll(dt) {
-    if ((this.wt = (this.wt || 0) - dt) > 0 || this.page || !document.body.classList.contains('play')) return;
-    this.wt = 0.25;
-    if (!this.step) return;
-    const p = this.pos,
-      on = !!this.riding?.();
-    let q = null;
-    const near = (k) => {
-      if (k.place) {
-        const g = this.goal(k);
-        return Math.hypot(g.x - p.x, g.z - p.z) < (k.id === 'clock' ? 8 : 16);
-      }
-      return k.id === 'tram' ? !on && !!this.rode : k.id === 'sky' && p.y > 25 && !!this.flying?.();
-    };
-    if (on) {
-      this.from ||= { x: p.x, z: p.z };
-      this.rode = Math.hypot(p.x - this.from.x, p.z - this.from.z) > 150;
-    }
-    q = this.list.find((k) => !this.mem.walk.includes(k.id) && near(k));
-    if (!on) {
-      this.from = null;
-      this.rode = false;
-    }
-    const ok = !!q;
-    if (on !== this.was) {
-      this.was = on;
-      this.label();
-    }
-    this.way();
-    if (!ok) return;
-    this.mem.walk.push(q.id);
-    this.store();
-    this.label();
-    this.radio?.sfx?.('light');
-    if (q.place) this.note?.(q.id);
-    else this.hint?.(q.n[this.i], 6500);
+  metres(d) {
+    return `${Math.round(d / 5) * 5} ${L('m', 'м')[this.i]}`;
+  }
+  way() {
+    const q = this.walk.step,
+      g = this.walk.goal(q);
+    if (q && this.walk.text(q) !== this.told) return this.label();
+    if (!g) return;
+    this.arrow.style.transform = `rotate(${this.bearing(g)}rad)`;
+    this.dist.textContent = this.metres(Math.hypot(g.x - this.pos.x, g.z - this.pos.z));
   }
   toggle(v = !this.on) {
     if (v && (this.blocked?.() || this.page)) return;
@@ -407,7 +344,7 @@ export class Press {
   }
   // call right after camera(dt), before the frame is drawn
   lens(dt) {
-    this.stroll(dt);
+    this.walk.update(dt);
     if (!this.on) return;
     if (this.blocked?.()) return this.toggle(false);
     this.frameBox();
@@ -721,6 +658,7 @@ export class Press {
     this.radio?.sfx?.('show');
     if (this.skin.name !== 'magic') this.develop(c, e);
     const shot = { e, c, txt: this.write(e) };
+    this.walk.shot();
     this.store();
     this.label();
     this.toggle(false);

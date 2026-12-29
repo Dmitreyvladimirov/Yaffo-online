@@ -234,6 +234,8 @@ export class Gait {
     this.lastYaw = s.yaw;
     const acc = (v - this.lastV) / dt;
     this.lastV = v;
+    this.acc = damp(this.acc || 0, acc, 25, dt);
+    this.yr = yr;
     this.V = damp(this.V, v, v < this.V ? 13 : 20, dt);
     const V = this.V;
     // take-off, flight, landing
@@ -290,11 +292,13 @@ export class Gait {
     }
     const id = still * gr - ld;
     if (id > 0.001) {
-      const f = this.idleT % 19,
+      const f = this.idleT % (this.fine ? 33 : 19),
         w = smooth(7, 8, f) * (1 - smooth(10.6, 11.6, f)),
+        z = this.fine && C.idle2 ? smooth(17, 18.2, f) * (1 - smooth(27.2, 28.4, f)) : 0,
         n = C.idle;
-      n.add(X, (this.t % n.d) / n.d, id * (1 - w));
+      n.add(X, (this.t % n.d) / n.d, id * (1 - w - z));
       if (w > 0) C.look.add(X, clamp((f - 7) / C.look.d, 0, 1), id * w);
+      if (z > 0) C.idle2.add(X, clamp((f - 17) / C.idle2.d, 0, 1), id * z);
       X.c[0] += id - X.c[0] * 0;
       X.c[1] += id;
     }
@@ -377,6 +381,13 @@ export class Gait {
     const m = this.p.m,
       up = !s.ground;
     let need = 0;
+    this.rough = Math.max(
+      up ? 0 : smooth(2.5, 6, Math.abs(this.acc)),
+      s.skid ? 1 : 0,
+      smooth(2, 4, Math.abs(this.yr)),
+      damp(this.rough || 0, 0, 5, dt),
+    );
+    const brake = smooth(-3, -8, this.acc);
     for (const l of this.leg) {
       l.A.setFromMatrixPosition(l.fo.matrixWorld);
       l.B.setFromMatrixPosition(l.to.matrixWorld);
@@ -394,7 +405,7 @@ export class Gait {
         const k = smooth(0, 1, l.st);
         l.off.copy(l.o0).multiplyScalar(1 - k);
         l.yo = l.y0 * (1 - k);
-        l.lift = Math.sin(l.st * Math.PI) * (0.035 + Math.min(0.07, l.o0.length() * 0.25));
+        l.lift = Math.sin(l.st * Math.PI) * (0.035 + Math.min(0.12, l.o0.length() * 0.4));
         if (l.st >= 1) {
           l.lock = l.B.clone().add(l.off);
           l.ly = fy;
@@ -414,7 +425,7 @@ export class Gait {
         if (
           still > 0.6
             ? (e > 0.085 || Math.abs(l.yo) > 0.42) && other.st >= 1 && (e > 0.3 || e >= other.off.length() * 0.98)
-            : e > 0.17 + V * 0.02 || Math.abs(l.yo) > 0.7
+            : e > 0.17 + V * 0.02 + brake * 0.14 || Math.abs(l.yo) > 0.7
         ) {
           if (still > 0.6) {
             l.st = 0;
@@ -433,7 +444,14 @@ export class Gait {
       // height of the ground under the ball of the foot; a foot in the air also looks ahead for the next step
       const bx = l.B.x + l.off.x,
         bz = l.B.z + l.off.z,
-        sy = Math.sin(s.yaw),
+        fs = l.w ? Math.hypot(bx - l.w[0], bz - l.w[1]) / dt : 0;
+      l.w = [bx, bz]; // a foot that travels while the body starts, brakes or turns is carried over the ground, never dragged along it
+      const clear =
+        l.lock || up || l.st < 1
+          ? 0
+          : Math.max(0, Math.min(0.13, fs * 0.06) * this.rough - Math.max(0, l.B.y - this.y - 0.085));
+      l.car = damp(l.car || 0, clear, clear > (l.car || 0) ? 40 : 18, dt);
+      const sy = Math.sin(s.yaw),
         cy = Math.cos(s.yaw);
       let h = s.floor(bx, bz);
       if (!on && V > 0.3 && !up)
@@ -457,7 +475,7 @@ export class Gait {
         T.applyQuaternion(q2);
         l.Q.premultiply(q2);
       }
-      l.T.set(bx, l.B.y + l.dy + l.lift, bz).add(T);
+      l.T.set(bx, l.B.y + l.dy + l.lift + l.car, bz).add(T);
       H.setFromMatrixPosition(l.th.matrixWorld);
       const R = (l.l1 + l.l2) * m.scale.x * 0.992,
         r = Math.hypot(l.T.x - H.x, l.T.z - H.z),
@@ -515,10 +533,11 @@ export class Gait {
     let y = clamp(yr * 0.13, -0.55, 0.55),
       p = clamp(-fw * 0.4, -0.15, 0.15);
     if (s.look && V < 3) {
-      const d = wrap(s.look.yaw - s.yaw);
+      const d = wrap(s.look.yaw - s.yaw),
+        k = s.look.k ?? 1;
       if (Math.abs(d) < 2) {
-        y = clamp(d, -1, 1);
-        p = clamp(s.look.pitch, -0.4, 0.4);
+        y += (clamp(d, -1, 1) - y) * k;
+        p += (clamp(s.look.pitch, -0.4, 0.4) - p) * k;
       }
     }
     y = this.ay.to(y, dt);

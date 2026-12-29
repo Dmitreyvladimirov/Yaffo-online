@@ -55,7 +55,7 @@ const E = (t, a = {}, ...k) => {
   e.append(...k);
   return e;
 };
-const KEY = 'jaffa-radio';
+const KEY = 'jaffa-radio-2';
 
 export class Tuner {
   constructor({
@@ -80,7 +80,7 @@ export class Tuner {
     } catch {}
     if (s.volume >= 0 && s.volume <= 1) this.volume = s.volume;
     this.saved = s;
-    this.id = s[world] || (world === 'magic' ? 'magic' : live ? 'mizrachit' : 'folk');
+    this.id = s[world] || (world === 'magic' ? 'magic' : live ? 'mizrachit' : 'jaffa');
     document.head.append(E('style', { text: css }));
     this.say = E('div', { id: 'tunerSay', 'aria-live': 'polite' });
     document.body.append(this.say);
@@ -117,7 +117,7 @@ export class Tuner {
       .then((d) => {
         this.d = d;
         this.st = d.stations.filter((s) => (s.id === 'ya' ? youtube : s.id === 'mix' ? mixcloud : !s.live || live));
-        if (!this.st.some((s) => s.id === this.id)) this.id = this.id === 'off' ? 'off' : 'folk';
+        if (!this.st.some((s) => s.id === this.id)) this.id = this.id === 'off' ? 'off' : 'jaffa';
         if (this.id !== 'off') this.last = this.id;
         return true;
       });
@@ -245,7 +245,7 @@ export class Tuner {
   }
   dead() {
     if (!this.on || !this.station()?.live) return;
-    this.set('folk');
+    this.set('jaffa');
     this.tell(this.t.dead + this.station().name[this.lang]);
   }
   fail() {
@@ -287,7 +287,7 @@ export class Tuner {
     this.onchange(this);
   }
   power(on = !this.on) {
-    if (on) return this.set(this.last || (this.world === 'magic' ? 'magic' : 'folk'));
+    if (on) return this.set(this.last || (this.world === 'magic' ? 'magic' : 'jaffa'));
     this.on = false;
     this.el.pause();
     this.liveOff();
@@ -557,7 +557,7 @@ export class Tuner {
   tvGone(id = 'ya') {
     if (!this.on || this.id !== id) return;
     if (id === 'ya') this.asked = 0;
-    this.set('folk');
+    this.set('jaffa');
     this.tell(this.t.dead + this.station().name[this.lang]);
   }
 }

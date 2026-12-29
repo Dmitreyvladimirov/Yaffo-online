@@ -18,6 +18,8 @@ KNOWN = {
     'public/img/trees/*.webp': 'own drawings; bark from Poly Haven, CC0',
     'public/img/people/*.webp': 'Microsoft Rocketbox, MIT',
     'public/img/stone/*.webp': 'Poly Haven, CC0',
+    'public/data/hero-magic/*.webp': 'MakeHuman community assets, CC0, recoloured',
+    'public/img/sabil-letters.webp': 'drawn over a photograph by Godot13, CC BY-SA 4.0',
     'public/data/hero/*.webp': 'MakeHuman community assets, CC0, recoloured',
     'public/data/real/people/*.webp': 'MakeHuman community assets, CC0, recoloured',
     'public/og.jpg': 'screenshot of the game',
@@ -49,7 +51,7 @@ for folder, dirs, files in os.walk(root):
         data = open(full, 'rb').read()
         if rel.lower().endswith(BINARY):
             name = os.path.basename(rel)   # tracks are named in stations.json by id, sounds by file name
-            radio = rel.startswith('public/radio/') and (f'| {name} |' in credits or f'"{os.path.splitext(name)[0]}"' in credits)
+            radio = rel.startswith('public/radio/') and (f'| {name} |' in credits or ('/speech/' in rel and f'| {name[:3]}*.mp3' in credits) or ('/speech/' in rel and f' {name[:3]}*.mp3' in credits) or f'"{os.path.splitext(name)[0]}"' in credits)
             if not radio and not any(fnmatch(rel, k) for k in KNOWN):
                 bad.append((rel, 'no licence on record in tools/audit.py'))
             if hashlib.sha256(data).hexdigest() in AERIAL:

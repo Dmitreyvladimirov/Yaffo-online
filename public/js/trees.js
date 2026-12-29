@@ -126,7 +126,30 @@ export const KIND = [
     tint: '#e2dcc0',
     stems: 2,
   },
+  // a grown boulevard ficus: thick pale trunk, bare limbs that sweep up and outwards, leaves in separate clumps at their ends with sky between them
+  {
+    n: 'old ficus',
+    old: 1,
+    own: 'far-ficus',
+    R: 5.4,
+    H: 12.4,
+    F: 3.1,
+    tr: 0.5,
+    L: 17,
+    lr: 0.3,
+    lo: 4.6,
+    card: 0.74,
+    leaf: 'ficus',
+    cards: 3700,
+    bark: 0,
+    bc: '#d6d4cd',
+    tint: '#cfc9c0',
+    stems: 1,
+    tilt: 0.05,
+  },
 ];
+export const OLD = KIND.length - 1,
+  GROWN = 43; // survey crowns wider than this radius, in decimetres, are grown trees
 class Buf {
   constructor() {
     this.p = [];
@@ -446,6 +469,116 @@ export function treeGeo(sp, lod) {
     });
   }
   lobes.push({ c: V(0, cy + ry * 0.15, 0), s: K.lr * 1.1, i: K.L });
+  if (K.old) return oldFicus();
+  function oldFicus() {
+    const f = base[0].f,
+      puffs = [],
+      add = (c, s) => puffs.push({ c, s });
+    const limb = (P, r0, r1, n) =>
+      tube(
+        W,
+        P,
+        P.map((_, i) => r0 + (r1 - r0) * Math.pow(i / (P.length - 1), 0.8)),
+        n,
+        K.bark,
+        K.bc,
+      );
+    // five limbs of unequal length; two of them carry most of the crown, so the outline differs from every side
+    const A = [
+      [0.2, 4.3, 9.6, 0.3],
+      [1.75, 2.9, 10.9, 0.27],
+      [2.75, 4.5, 8.6, 0.26],
+      [4.1, 3.2, 10.3, 0.28],
+      [5.3, 4.1, 7.6, 0.2],
+    ];
+    for (const [a, out, top, rad] of A) {
+      const d = V(Math.cos(a), 0, Math.sin(a)),
+        o = f.clone().add(V(0, -0.55 + r() * 0.5, 0)),
+        knee = o
+          .clone()
+          .addScaledVector(d, out * (0.5 + r() * 0.3))
+          .add(V((r() - 0.5) * 0.9, (top - o.y) * (0.18 + r() * 0.22), (r() - 0.5) * 0.9)),
+        e = V(d.x * out, top, d.z * out);
+      const N = lod ? 5 : 9,
+        P = Array.from({ length: N + 1 }, (_, i) => {
+          const t = i / N,
+            w = Math.sin(t * 8 + a * 3) * 0.34 * Math.sin(t * Math.PI);
+          return o
+            .clone()
+            .multiplyScalar((1 - t) ** 2)
+            .addScaledVector(knee, 2 * t * (1 - t))
+            .addScaledVector(e, t * t)
+            .add(V(-d.z * w, 0, d.x * w));
+        });
+      limb(P, rad, 0.06, lod ? 5 : 8);
+      add(e.clone().add(V(0, 0.35, 0)), 1.45 + r() * 0.35);
+      for (let k = 0; k < 3; k++) {
+        // boughs fork off the upper half, to the left and right in turn
+        const i = Math.round(N * (0.5 + k * 0.17)),
+          q = P[i],
+          b = a + (k & 1 ? -1 : 1) * (0.7 + r() * 0.5),
+          l = 1.7 + r() * 1.3,
+          c = q.clone().add(V(Math.cos(b) * l, 0.55 + r() * 1.5 - (k === 0 ? 0.5 : 0), Math.sin(b) * l));
+        const h = Math.hypot(c.x, c.z);
+        if (h > K.R * 0.86) {
+          c.x *= (K.R * 0.86) / h;
+          c.z *= (K.R * 0.86) / h;
+        }
+        limb(bend(q, c, 0.25, lod ? 2 : 5), rad * (0.52 - k * 0.1), 0.03, lod ? 4 : 6);
+        add(c, 1.05 + r() * 0.55);
+      }
+    }
+    add(V(0.3, K.H - 1.5, -0.2), 1.35);
+    limb(bend(f, V(0.3, K.H - 1.7, -0.2), 0.2, lod ? 3 : 7), 0.2, 0.04, lod ? 4 : 6);
+    const tot = puffs.reduce((m, p) => m + p.s * p.s, 0),
+      z = lod ? 2.5 : 1,
+      all = lod ? K.cards / 9 : K.cards;
+    for (const p of puffs) {
+      const m = Math.round((all * p.s * p.s) / tot),
+        sh = r() * 9;
+      if (!lod)
+        for (let j = 0; j < 4; j++) {
+          const d = V(r() - 0.5, r() * 0.6 - 0.1, r() - 0.5)
+            .normalize()
+            .multiplyScalar(p.s * 0.8);
+          limb(bend(p.c.clone().addScaledVector(d, -0.35), p.c.clone().add(d), 0.08, 2), 0.04, 0.01, 3);
+        }
+      for (let i = 0; i < m; i++) {
+        const u = 1 - (1.7 * (i + 0.5)) / m,
+          a = i * 2.39996 + sh,
+          k = Math.sqrt(1 - u * u),
+          d = V(Math.cos(a) * k, u, Math.sin(a) * k),
+          wob = 1 + 0.28 * Math.sin(a * 2 + sh) * k + 0.16 * Math.sin(a * 5 + sh * 2 + u * 4),
+          rr = (i % 4 ? 0.55 + r() * 0.4 : 0.15 + r() * 0.4) * wob;
+        const o = p.c.clone().add(V(d.x * p.s * rr * 1.12, d.y * p.s * rr * 0.8, d.z * p.s * rr * 1.12)),
+          hi = Math.max(0, Math.min(1, (o.y - K.lo) / (K.H - K.lo))),
+          O = V(o.x / K.R, (o.y - cy) / ry, o.z / K.R);
+        const dir = d
+            .clone()
+            .multiplyScalar(0.9)
+            .add(V((r() - 0.5) * 0.9, 0.2 + (r() - 0.5) * 0.6, (r() - 0.5) * 0.9))
+            .normalize(),
+          N = d
+            .clone()
+            .addScaledVector(O, 0.45)
+            .add(V(0, 0.35, 0))
+            .normalize();
+        card(
+          o,
+          dir,
+          N,
+          K.card * z * (0.7 + r() * 0.55),
+          (0.5 + 0.5 * Math.min(1, O.length())) *
+            (0.55 + 0.45 * hi) *
+            (0.55 + 0.45 * Math.max(0, u * 0.6 + 0.5)) *
+            (0.6 + 0.4 * Math.min(1, rr)) *
+            (0.86 + r() * 0.34) *
+            1.5,
+        );
+      }
+    }
+    return { wood: W.geo(), leaf: F.geo() };
+  }
   const limbs = [];
   if (K.L > 18) lobes.sort((a, b) => (a.i % 5 > 0) - (b.i % 5 > 0));
   for (const l of lobes) {
@@ -589,8 +722,9 @@ export class Trees {
     const { leaf, wood } = mats();
     this.low = low;
     this.L = KIND.map(() => []);
-    for (const [x, z, sp, r, col, h] of list) {
-      const K = KIND[sp],
+    for (const [x, z, kind, r, col, h] of list) {
+      const sp = !kind && r > GROWN ? OLD : kind,
+        K = KIND[sp],
         X = x / 10,
         Z = z / 10,
         s = K.palm ? 1 : Math.max(0.45, Math.min(1.7, r / 10 / K.R)),
@@ -612,9 +746,10 @@ export class Trees {
         G.circle(X, Z, K.tr * 1.2 * (K.palm ? 1 : s));
       }
     }
-    const imp = load('img/trees/far.webp');
+    const sheet = load('img/trees/far.webp');
     this.M = this.L.map((l, sp) => {
       const K = KIND[sp],
+        imp = K.own ? load(`img/trees/${K.own}.webp`) : sheet,
         cap = [low ? 40 : 90, low ? 130 : 420, l.length || 1],
         mk = (g, m, n, cast) => {
           const q = new THREE.InstancedMesh(g, m, n);
@@ -628,11 +763,11 @@ export class Trees {
       const a = treeGeo(sp, low ? 1 : 0),
         b = treeGeo(sp, 1),
         S = span(K),
-        u = (sp % 4) / 4,
-        v = sp < 4 ? 0.5 : 0,
+        u = K.own ? 0 : (sp % 4) / 4,
+        v = K.own ? 0 : sp < 4 ? 0.5 : 0,
         pg = new THREE.PlaneGeometry(S, S).translate(0, S / 2 - 0.3, 0),
         uv = pg.attributes.uv;
-      for (let i = 0; i < 4; i++) uv.setXY(i, u + uv.getX(i) * 0.25, v + uv.getY(i) * 0.5);
+      for (let i = 0; i < 4; i++) uv.setXY(i, u + uv.getX(i) * (K.own ? 1 : 0.25), v + uv.getY(i) * (K.own ? 1 : 0.5));
       const fm = std(
         { map: imp, alphaTest: 0.4, roughness: 1, envMapIntensity: 0.4 },
         {
@@ -640,7 +775,8 @@ export class Trees {
           ...FAR,
           fHead: FAR.vHead,
           color:
-            'vec2 lt=vMapUv*vec2(2048.,1024.); float lm=max(0.,.5*log2(max(dot(dFdx(lt),dFdx(lt)),dot(dFdy(lt),dFdy(lt))))); diffuseColor.a*=1.+lm*.22;',
+            (K.own ? 'vec2 lt=vMapUv*512.;' : 'vec2 lt=vMapUv*vec2(2048.,1024.);') +
+            ' float lm=max(0.,.5*log2(max(dot(dFdx(lt),dFdx(lt)),dot(dFdy(lt),dFdy(lt))))); diffuseColor.a*=1.+lm*.22;',
           emissive: `vec2 bq=vec2(vQ.x/${(K.R * 1.1).toFixed(2)},(vQ.y-${((K.H + (K.lo || K.H - 2)) / 2).toFixed(2)})/${((K.H - (K.lo || K.H - 2)) / 2).toFixed(2)}); vec3 bn=normalize(vR*bq.x+vec3(0.,bq.y*.8+.35,0.)+normalize(vec3(vR.z*-1.,0.,vR.x))*.75); normal=normalize((viewMatrix*vec4(bn,0.)).xyz); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,1.2,.45)*uSunC*cityLight(vec3(0.)).x*(1.-uNight*.85)*(.12+.5*pow(max(dot(normalize(vFogW),uSunDir),0.),5.));`,
         },
       );
