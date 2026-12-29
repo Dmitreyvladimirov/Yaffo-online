@@ -199,6 +199,7 @@ export class Traffic {
         }
         m.userData.n = s.length;
         m.visible = s.length > 0;
+        m.count = Math.max(1, s.length);
       }
       this.next1 = (this.next1 || []).concat([...now.keys()]);
     });

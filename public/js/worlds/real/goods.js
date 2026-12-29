@@ -34,7 +34,7 @@ const P = (g, c = '#fff', cell = 0) => {
 const box = (x, y, z, w, h, d, c, rx = 0, ry = 0, rz = 0) =>
     P(new THREE.BoxGeometry(w, h, d).rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z), c),
   cyl = (x, y, z, r, h, c, r2 = r, n = 12) => P(new THREE.CylinderGeometry(r2, r, h, n).translate(x, y + h / 2, z), c),
-  ball = (x, y, z, r, c, k = [1, 1, 1], n = 8) =>
+  ball = (x, y, z, r, c, k = [1, 1, 1], n = 6) =>
     P(new THREE.SphereGeometry(r, n, Math.max(4, (n * 0.7) | 0)).scale(...k).translate(x, y, z), c);
 const bar = (a, b, r, c, n = 5) => {
   const A = V(...a),

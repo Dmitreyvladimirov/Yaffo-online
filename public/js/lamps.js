@@ -78,6 +78,10 @@ export class Lamps {
           (l.at ||= []).push([a, i]);
         });
         if (mat === halo) m.renderOrder = 3;
+        m.computeBoundingSphere();
+        m.boundingSphere.radius += 3;
+        m.frustumCulled = true;
+        m.userData.far = mat === halo ? 330 : 420;
         scene.add(m);
         c.m.push(m);
       }
@@ -171,8 +175,8 @@ export class Lamps {
       this.fade = this.fade.filter((f) => --f.n > 0);
     }
     for (const c of this.cells) {
-      const v = Math.hypot(c.x - p.x, c.z - p.z) < 420;
-      c.m.forEach((m) => (m.visible = v));
+      const d = Math.hypot(c.x - p.x, c.z - p.z);
+      c.m.forEach((m) => (m.visible = d < m.userData.far));
     }
   }
 }

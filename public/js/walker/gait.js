@@ -57,6 +57,7 @@ export class Mover {
     let v = Math.hypot(s.vel.x, s.vel.z);
     if (s.ground) {
       if (sp > 0.05) {
+        this.br = 0;
         const to = Math.atan2(want.x, want.z);
         let d = wrap(to - s.yaw);
         if (!this.skid && v > 3.4 && Math.abs(d) > 2.2) this.skid = true; // turning back at speed: brake first, then turn
@@ -76,11 +77,12 @@ export class Mover {
             s.yaw += this.yv * h;
           }
           const goal = sp * clamp(Math.cos(d) * 1.15, v < 1 ? 0.08 : 0.45, 1);
-          v = v < goal ? Math.min(goal, v + (11.5 - Math.min(v, 7) * 1.05) * dt) : Math.max(goal, v - 13 * dt);
+          v = v < goal ? Math.min(goal, v + (12.5 - Math.min(v, 7) * 0.8) * dt) : Math.max(goal, v - 13 * dt);
         }
       } else {
         this.skid = false;
-        v = Math.max(0, v - (7 + v * 1.7) * dt);
+        this.br = Math.min(1, (this.br || 0) + dt / 0.07);
+        v = Math.max(0, v - (10 + Math.max(0, v - 3.5) * 1.6) * this.br * dt);
         this.yv = damp(this.yv, 0, 16, dt);
         s.yaw += this.yv * dt;
       }
@@ -120,6 +122,8 @@ export class Mover {
 }
 
 /* ---------- pose ---------- */
+const CL = 0.1,
+  UA = 0.07; // how far the shoulders hang below the recording
 const A = new V3(),
   B = new V3(),
   H = new V3(),
@@ -174,6 +178,9 @@ export class Gait {
       l.l2 = l.fo.position.length();
     }
     this.pose = { q: new Float32Array(clips.bones.length * 4), r: [0, 0, 0], c: [0, 0] };
+    this.armPose = { q: new Float32Array(clips.bones.length * 4), r: [0, 0, 0], c: [0, 0] };
+    this.aw = {};
+    this.isArm = clips.bones.map((n) => /Clavicle|UpperArm|Forearm|Hand|Finger/.test(n));
     this.ph = 0;
     this.V = 0;
     this.t = Math.random() * 9;
@@ -182,7 +189,7 @@ export class Gait {
     this.at = 0;
     this.land = 9;
     this.y = null;
-    this.fw = new Spring(9);
+    this.fw = new Spring(18, 0.8);
     this.sd = new Spring(10);
     this.hip = new Spring(17, 0.72);
     this.drop = new Spring(22);
@@ -210,11 +217,15 @@ export class Gait {
       ),
       tw: ['L', 'R'].map((s) => ({ o: by[s + '_ForeTwist'], h: by[s + '_Hand'], i: rq(s + '_Hand').invert() })),
       arm: [
-        [by.L_Clavicle, 0.15],
-        [by.R_Clavicle, -0.15],
-        [by.L_UpperArm, -0.1],
-        [by.R_UpperArm, 0.1],
+        [by.L_Clavicle, CL],
+        [by.R_Clavicle, -CL],
+        [by.L_UpperArm, -UA],
+        [by.R_UpperArm, UA],
       ],
+      hand: ['L', 'R'].map((s) => ({ o: by[s + '_Hand'], r: rq(s + '_Hand') })),
+      curl: ['L', 'R'].flatMap((s) =>
+        [1, 2, 3, 4].map((f) => ({ o: by[`${s}_Finger${f}`], r: rq(`${s}_Finger${f}`) })),
+      ),
       eye: [by.L_Eye, by.R_Eye].map((o) => ({ o, r: o.quaternion.clone() })),
     };
     this.bl = 2;
@@ -272,13 +283,16 @@ export class Gait {
       this.ph = (Math.abs(l) > 0.06 ? l > 0 : Math.abs(yr) > 1 ? yr > 0 : Math.random() < 0.5) ? 0.3 : 0.8;
     }
     if (V < 0.12) this.moving = false;
+    if (V > 0.6) this.closed = false;
     let i = 0;
     while (i < CYC.length - 2 && V > C[CYC[i + 1]].speed * this.k) i++;
     const g0 = C[CYC[i]],
       g1 = C[CYC[i + 1]],
       k = smooth(0, 1, clamp((V / this.k - g0.speed) / (g1.speed - g0.speed), 0, 1));
-    const len = (g0.len * (1 - k) + g1.len * k) * this.k;
-    this.ph += ((V * dt) / len) * (s.ground ? 1 : 0.3);
+    const len = (g0.len * (1 - k) + g1.len * k) * this.k; // a faster runner takes longer steps rather than more of them; the planted feet make up the difference
+    const pace =
+      this.fine && this.ik ? Math.max(V * (0.93 + 0.04 * smooth(5, 6.5, V)), V - Math.max(0, V - 4.2) * 0.45) : V;
+    this.ph += ((pace * dt) / len) * (s.ground ? 1 : 0.3);
     this.ph -= Math.floor(this.ph);
     X.q.fill(0);
     X.r[0] = X.r[1] = X.r[2] = X.c[0] = X.c[1] = 0;
@@ -286,9 +300,19 @@ export class Gait {
       still = 1 - go;
     let ld = still * (1 - smooth(0.25, 1.05, this.land)) * (this.hard || 0) * gr;
     this.idleT = still > 0.95 && gr > 0.95 ? this.idleT + dt : 0;
+    // arms take the same clips, but cross over from one to the next in their own time: a hand is not thrown from a run to a rest in two frames
+    const slow = !!this.fine,
+      put = (c, u, w) => {
+        c.add(X, u, w);
+        if (slow) {
+          const e = (this.aw[c.name] ||= { c, w: null, t: 0, u: 0 });
+          e.t += w;
+          e.u = u;
+        }
+      };
     if (go * gr > 0.001) {
-      g0.add(X, g0.time(this.ph), go * gr * (1 - k));
-      g1.add(X, g1.time(this.ph), go * gr * k);
+      put(g0, g0.time(this.ph), go * gr * (1 - k));
+      put(g1, g1.time(this.ph), go * gr * k);
     }
     const id = still * gr - ld;
     if (id > 0.001) {
@@ -296,15 +320,15 @@ export class Gait {
         w = smooth(7, 8, f) * (1 - smooth(10.6, 11.6, f)),
         z = this.fine && C.idle2 ? smooth(17, 18.2, f) * (1 - smooth(27.2, 28.4, f)) : 0,
         n = C.idle;
-      n.add(X, (this.t % n.d) / n.d, id * (1 - w - z));
-      if (w > 0) C.look.add(X, clamp((f - 7) / C.look.d, 0, 1), id * w);
-      if (z > 0) C.idle2.add(X, clamp((f - 17) / C.idle2.d, 0, 1), id * z);
+      put(n, (this.t % n.d) / n.d, id * (1 - w - z));
+      if (w > 0) put(C.look, clamp((f - 7) / C.look.d, 0, 1), id * w);
+      if (z > 0) put(C.idle2, clamp((f - 17) / C.idle2.d, 0, 1), id * z);
       X.c[0] += id - X.c[0] * 0;
       X.c[1] += id;
     }
     if (ld > 0.001) {
       const n = C.jumpLand;
-      n.add(X, clamp(0.1 + (this.land / n.d) * 1.25, 0, 1), ld);
+      put(n, clamp(0.1 + (this.land / n.d) * 1.25, 0, 1), ld);
       X.c[0] += ld;
       X.c[1] += ld;
     }
@@ -314,11 +338,11 @@ export class Gait {
         js = C.jumpStart;
       if (r > 0) {
         const g = C.runF2;
-        g.add(X, g.time((this.side ? 0.27 : 0.8) + Math.min(0.12, this.at * 0.16)), a * r);
+        put(g, g.time((this.side ? 0.27 : 0.8) + Math.min(0.12, this.at * 0.16)), a * r);
       }
       const down = smooth(1.5, -3.5, s.vy);
-      js.add(X, this.fromJump ? clamp(0.1 + this.at * 0.42, 0.1, 0.34) : 0.34, a * (1 - r) * (1 - down));
-      C.jumpLoop.add(X, (this.t % 2.5) / 2.5, a * (1 - r) * down);
+      put(js, this.fromJump ? clamp(0.1 + this.at * 0.42, 0.1, 0.34) : 0.34, a * (1 - r) * (1 - down));
+      put(C.jumpLoop, (this.t % 2.5) / 2.5, a * (1 - r) * down);
     }
     const c0 = Math.min(1, X.c[0]),
       c1 = Math.min(1, X.c[1]),
@@ -328,14 +352,22 @@ export class Gait {
       const l = Math.hypot(q[j * 4], q[j * 4 + 1], q[j * 4 + 2], q[j * 4 + 3]) || 1;
       Bn[j].quaternion.set(q[j * 4] / l, q[j * 4 + 1] / l, q[j * 4 + 2] / l, q[j * 4 + 3] / l);
     }
+    if (slow) this.arms(dt, Bn);
     // lean: forward when speeding up, back when braking, into the curve when turning
-    const fw = this.fw.to(clamp(acc * 0.021, -0.24, 0.2) * (s.ground ? 1 : 0.2) + (s.skid ? -0.12 : 0), dt),
+    const fw = this.fw.to(clamp(this.acc * 0.02, -0.2, 0.2) * (s.ground ? 1 : 0.2) + (s.skid ? -0.08 : 0), dt),
       sd = this.sd.to(s.ground ? clamp(-yr * v * 0.034, -0.36, 0.36) : 0, dt),
       y = s.pos.y;
     this.y ??= y;
     const jump = Math.abs(y - this.y) > 1.2;
     this.y = s.ground && !jump ? damp(this.y, y, 13, dt) : damp(this.y, y, 60, dt);
-    q0.setFromEuler(eu.set(fw, 0, sd));
+    const sway = this.fine
+      ? go *
+        gr *
+        (0.02 + 0.055 * smooth(2.5, 4, V)) *
+        Math.sin((this.ph + 0.02 + 0.1 * smooth(2.5, 4, V)) * Math.PI * 2)
+      : 0;
+    this.sway = sway;
+    q0.setFromEuler(eu.set(fw, 0, sd + sway));
     const hip = clamp(this.hip.to(0, dt), -0.42, 0.12);
     this.root.position.set(X.r[0] * this.k, X.r[1] * this.k + hip, X.r[2] * this.k).applyQuaternion(q0);
     this.root.quaternion.premultiply(q0);
@@ -358,6 +390,35 @@ export class Gait {
     if (this.ik) this.feet(dt, s, [c0, c1], V, still);
     this.look(dt, s, yr, fw, sd, V);
     if (this.fine) this.detail(dt);
+  }
+  arms(dt, Bn) {
+    const Y = this.armPose,
+      q = Y.q,
+      f = 1 - Math.exp(-dt * (this.air > 0.2 ? 18 : 8));
+    q.fill(0);
+    let sum = 0;
+    for (const n in this.aw) {
+      const e = this.aw[n];
+      e.w = e.w === null ? e.t : e.w + (e.t - e.w) * f;
+      e.t = 0;
+      if (e.w > 0.004) {
+        e.c.add(Y, e.c.cyc && !this.up ? e.c.time(this.ph) : e.u, e.w);
+        sum += e.w;
+      }
+    }
+    // the recorded wrists hang loose and bent, the recorded fists are clenched
+    const calm = sum > 0.01 ? 1 : 0;
+    if (calm)
+      for (let j = 0; j < this.isArm.length; j++)
+        if (this.isArm[j]) {
+          const l = Math.hypot(q[j * 4], q[j * 4 + 1], q[j * 4 + 2], q[j * 4 + 3]) || 1;
+          Bn[j].quaternion.set(q[j * 4] / l, q[j * 4 + 1] / l, q[j * 4 + 2] / l, q[j * 4 + 3] / l);
+        }
+    const fist = smooth(2.2, 3.2, this.V) * 0.32;
+    if (calm) {
+      for (const h of this.fine.hand) h.o.quaternion.slerp(h.r, 0.6);
+      if (fist > 0) for (const h of this.fine.curl) h.o.quaternion.slerp(h.r, fist);
+    }
   }
   detail(dt) {
     this.p.face?.('smile', 0.12);
@@ -405,7 +466,7 @@ export class Gait {
         const k = smooth(0, 1, l.st);
         l.off.copy(l.o0).multiplyScalar(1 - k);
         l.yo = l.y0 * (1 - k);
-        l.lift = Math.sin(l.st * Math.PI) * (0.035 + Math.min(0.12, l.o0.length() * 0.4));
+        l.lift = Math.sin(l.st * Math.PI) * (0.02 + Math.min(0.035, l.o0.length() * 0.12));
         if (l.st >= 1) {
           l.lock = l.B.clone().add(l.off);
           l.ly = fy;
@@ -424,13 +485,16 @@ export class Gait {
         const e = l.off.length();
         if (
           still > 0.6
-            ? (e > 0.085 || Math.abs(l.yo) > 0.42) && other.st >= 1 && (e > 0.3 || e >= other.off.length() * 0.98)
+            ? (e > (this.closed ? 0.2 : 0.085) || Math.abs(l.yo) > 0.42) &&
+              other.st >= 1 &&
+              (e > 0.3 || e >= other.off.length() * 0.98)
             : e > 0.17 + V * 0.02 + brake * 0.14 || Math.abs(l.yo) > 0.7
         ) {
           if (still > 0.6) {
             l.st = 0;
             l.o0.copy(l.off);
             l.y0 = l.yo;
+            this.closed = true;
           }
           l.lock = null;
         }
@@ -528,6 +592,16 @@ export class Gait {
     l.fo.quaternion.copy(q3.invert()).multiply(l.Q);
     l.th.updateMatrixWorld(true);
   }
+  // which way the face looks, in the axes of the head bone: forward when the body rests
+  faceAxis() {
+    const R = this.p.rest,
+      i = this.p.b.indexOf(this.head),
+      ch = [];
+    for (let k = i; k >= 0; k = R[k][0]) ch.unshift(k);
+    const q = new Q4();
+    for (const k of ch) q.multiply(q1.set(R[k][4], R[k][5], R[k][6], R[k][7]).normalize());
+    return new V3(0, 0, 1).applyQuaternion(q.invert());
+  }
   // the trunk rights itself against the lean, the eyes go where the turn goes or where s.look (yaw, pitch) says
   look(dt, s, yr, fw, sd, V) {
     let y = clamp(yr * 0.13, -0.55, 0.55),
@@ -551,9 +625,24 @@ export class Gait {
       b.quaternion.premultiply(q2);
       b.updateMatrixWorld(true);
     };
-    turn(this.sp[1], -fw * 0.2, y * 0.12, -sd * 0.25);
+    const up = this.fine ? smooth(0.4, 1.2, V) * (1 - smooth(2.2, 3.2, V)) * 0.085 : 0,
+      sw = this.sway || 0;
+    if (this.fine) turn(this.sp[0], -up * 0.6, 0, -sw * 0.5);
+    turn(this.sp[1], -fw * 0.2 - up * 0.4, y * 0.12, -sd * 0.25 - sw * 0.5);
     turn(this.sp[2], -fw * 0.2, y * 0.2, -sd * 0.25);
+    if (up > 0.002 && this.V > 0.4) for (const b of this.arm) turn(b, up * 1.3, 0, 0);
     turn(this.neck, p * 0.4 - fw * 0.2, y * 0.28, -sd * 0.15);
-    turn(this.head, p * 0.6 - fw * 0.2, y * 0.4, -sd * 0.2);
+    let hy = 0,
+      hp = 0;
+    if (this.fine && V > 0.5) {
+      D.set(0, 0, 1).applyQuaternion(this.p.m.quaternion);
+      const a0 = Math.atan2(D.x, D.z);
+      this.head.getWorldQuaternion(q0);
+      this.hf ||= this.faceAxis();
+      D.copy(this.hf).applyQuaternion(q0);
+      hy = -clamp(wrap(Math.atan2(D.x, D.z) - a0 - y * 0.7), -0.4, 0.4) * 0.6 * smooth(0.5, 1.4, V);
+      hp = -clamp(-Math.asin(clamp(D.y, -1, 1)) - p - 0.04, 0, 0.3) * 0.8 * smooth(2.5, 5, V);
+    }
+    turn(this.head, p * 0.6 - fw * 0.2 + hp, y * 0.4 + hy, -sd * 0.2);
   }
 }

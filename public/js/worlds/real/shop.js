@@ -1,6 +1,7 @@
 // The corner house 25078 as a street photograph of 2018 shows it (KartaView contributors, CC BY-SA 4.0): a kiosk open to the pavement
 // under a chipped red canopy, toys and buckets outside, two drink fridges, a shabby mezzanine full of cables, lived-in balconies.
 // Goods are invented and carry no brands. shop(scene, B, G, kit, R) with kit = the small shape helpers of life.js.
+import { tiers } from '../../detail.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, canvasTex } from '../../env.js';
@@ -658,9 +659,12 @@ export function shop(scene, B, G, { box, cyl, bar, tube, geo }, R, met) {
     );
   chair(-1.3, y, 0.45, '#3a3532');
   chair(1.6, y, 0.4, '#e8e6de');
-  const m = new THREE.Mesh(mergeGeometries(P), met);
-  m.castShadow = m.receiveShadow = true;
-  scene.add(m);
+  tiers(scene, mergeGeometries(P.map((g) => (g.index ? g.toNonIndexed() : g))), met, 'shop', {
+    near: 7,
+    S: 20,
+    far: 110,
+    size: 0.06,
+  });
   const f = new THREE.Mesh(
     mergeGeometries(F),
     std(

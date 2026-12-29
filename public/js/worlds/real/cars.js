@@ -139,8 +139,8 @@ const NZ = 44;
 function skin(C, low) {
   const top = curve(C.top),
     belt = curve(C.belt),
-    nz = low > 1 ? 12 : low ? 22 : NZ,
-    NK = low > 1 ? 4 : 9,
+    nz = low > 1 ? 10 : low > 0.5 ? 15 : low ? 22 : 34,
+    NK = low > 1 ? 4 : low > 0.5 ? 6 : 8,
     L = C.L,
     W = C.W,
     p = [],
@@ -232,7 +232,7 @@ export function carGeo(kind, low, taxi) {
   const C = CARS[kind],
     r = C.wheel,
     P = [skin(C, low)],
-    seg = low > 1 ? 8 : low ? 14 : 24;
+    seg = low > 1 ? 7 : low > 0.5 ? 10 : low ? 14 : 20;
   // part 1 wheel, 2 dark underbody, 3 painted extras, 4 taxi lamp
   for (const z of C.ax)
     for (const s of [-1, 1]) {
@@ -282,7 +282,7 @@ export function carGeo(kind, low, taxi) {
     for (const s of [-1, 1])
       P.push(
         tag(
-          new THREE.SphereGeometry(1, 10, 7)
+          new THREE.SphereGeometry(1, low ? 6 : 10, low ? 4 : 7)
             .scale(0.105, 0.075, 0.07)
             .translate(s * (C.W + 0.045), by + 0.05, C.seams[2] - 0.06),
           3,
@@ -378,7 +378,7 @@ const KINDS = [
   ],
   MAT = {};
 export const COACH = KINDS.map(([k, t]) => ({
-  geo: (q) => carGeo(k, q < 0.1 ? 2 : q < 0.5 ? 1 : 0, t),
+  geo: (q) => carGeo(k, q < 0.1 ? 2 : q < 0.5 ? 0.6 : q < 0.9 ? 0.4 : 0, t),
   cols: k === 'van' || t ? [WHITE] : COLS,
   mat: () => (MAT[k] ||= carMat(k)),
 }));

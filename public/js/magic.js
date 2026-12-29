@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, patch, canvasTex, U } from './env.js';
 import { Sparks } from './fx.js';
-import { lanternGeo, brass, flame, HAT } from './hero.js';
+import { lanternGeo, brass, flame, WIZHAT as HAT } from './hero.js';
 import { dressed } from './folk.js';
 const SELL = ['thobe', 'dati', 'haredit', 'sous', 'elder'];
 import { plate } from './landmarks.js';

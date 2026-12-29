@@ -14,7 +14,7 @@ import { MID, MIDS } from './mid.js';
 import { MARKET, MARKETS } from './market.js';
 import { MOSQUE, MOSQUES } from './mosque.js';
 import { GESHER, GESHERS } from './gesher.js';
-import { split } from './detail.js';
+import { split, slim } from './detail.js';
 
 export const REAL = {
   ...NOGA,
@@ -89,9 +89,8 @@ export class Front {
     this.add(g.applyMatrix4(this.F), col);
   }
   box(x, y, z, w, h, d, col, solid) {
-    const g = new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-    if (solid) this.G.part(g.clone(), this.F);
-    this.put(g, col);
+    if (solid) this.G.part(new THREE.BoxGeometry(w, h, d).translate(x, y, z), this.F);
+    this.put(slim(w, h, d).translate(x, y, z), col);
   }
   // glass: kind 0 room behind a window, 1 shop, 2 no light; every pane remembers its own corner and number
   pane(x, y, w, h, z, kind = 0) {
@@ -347,7 +346,7 @@ export class Front {
   ac(x, y) {
     this.box(x, y, 0.24, 0.82, 0.58, 0.3, '#d9d8d0');
     this.put(new THREE.CircleGeometry(0.21, 14).translate(x - 0.12, y, 0.395), '#3b3d3e');
-    this.put(new THREE.TorusGeometry(0.21, 0.012, 4, 14).translate(x - 0.12, y, 0.4), '#c4c3bb');
+    this.put(new THREE.RingGeometry(0.197, 0.222, 14).translate(x - 0.12, y, 0.402), '#c4c3bb');
     for (const s of [-1, 1]) this.box(x + s * 0.3, y - 0.34, 0.2, 0.04, 0.06, 0.4, '#77756f');
     this.line(
       [
@@ -360,10 +359,18 @@ export class Front {
     );
   }
   line(p, r, col) {
-    this.put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q))), 8, r, 4), col);
+    this.put(
+      new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q))),
+        p.length > 3 ? 8 : 5,
+        r,
+        3,
+      ),
+      col,
+    );
   }
   pipe(x, y0, y1, col = '#7f8784', r = 0.055) {
-    this.put(new THREE.CylinderGeometry(r, r, y1 - y0, 7).translate(x, (y0 + y1) / 2, 0.09), col);
+    this.put(new THREE.CylinderGeometry(r, r, y1 - y0, 6, 1, true).translate(x, (y0 + y1) / 2, 0.09), col);
     for (let y = y0 + 0.8; y < y1; y += 2) this.box(x, y, 0.06, 0.15, 0.05, 0.1, col);
   }
   awning(x, y, w, d, col, s2) {

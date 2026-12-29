@@ -4,6 +4,7 @@
 //   const kit = new Jaffa(scene, G, { low }); kit.hookahCafe(x, z, ry); kit.crates(x, z, ry); ... kit.done();
 // x, z in metres; ry turns the local +z towards the street, local +x runs along the wall. Nothing is drawn before done().
 // kit.seats = [x, y, z, ry, seat height] for people who sit; kit.tables = [x, y, z, ry, 1, 1, 1] as in G.tables (add them there to let the player sit).
+import { tiers } from './detail.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, patch, canvasTex, U } from './env.js';
@@ -1018,12 +1019,12 @@ export class Jaffa {
         'float jh(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float jv(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(jh(i),jh(i+vec3(1,0,0)),f.x),mix(jh(i+vec3(0,1,0)),jh(i+vec3(1,1,0)),f.x),f.y),mix(mix(jh(i+vec3(0,0,1)),jh(i+vec3(1,0,1)),f.x),mix(jh(i+vec3(0,1,1)),jh(i+vec3(1,1,1)),f.x),f.y),f.z); }';
     const mesh = (k, m, cast = true) => {
       if (!B[k].length) return;
-      const q = new THREE.Mesh(mergeGeometries(B[k]), m);
-      q.name = 'jaffa-' + k;
-      q.castShadow = cast;
-      q.receiveShadow = true;
-      scene.add(q);
-      (this.meshes ||= []).push(q);
+      (this.meshes ||= []).push(
+        ...tiers(scene, mergeGeometries(B[k].map((g) => (g.index ? g.toNonIndexed() : g))), m, 'jaffa-' + k, {
+          cast,
+          far: low ? 70 : 140,
+        }),
+      );
     };
     // worn paint and wood: scratches near the ground, uneven tone
     mesh(

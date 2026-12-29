@@ -866,7 +866,7 @@ async function boot() {
       cloak: ['#1c5660', '#6a2c4f', '#8f3b1f', '#26345f', '#3f5a2c'],
       trail: ['#ffb14d', '#59e0cf', '#ff7a9c', '#c7a2ff', '#eaf6ff'],
       hat: [
-        ['#17424a', '#ff8a2e'],
+        ['#22423f', '#ff8a2e'],
         ['#6a2c4f', '#ffd27a'],
         ['#8f3b1f', '#59e0cf'],
         ['#22262b', '#e8e2d4'],
@@ -1607,7 +1607,8 @@ async function boot() {
     me.m.rotation.set(tilt, a, bank);
     me.m.position.y += Math.sin(U.uTime.value * 2.2) * 0.05;
   };
-  let cullT = 0,
+  let held1 = 1,
+    cullT = 0,
     cullA = 0;
   function step(dt) {
     U.uTime.value += dt;
@@ -1672,7 +1673,8 @@ async function boot() {
                   : play.run
                     ? 12.5
                     : RUN
-                : (me.own ? 1.6 : 2.1) * Math.max(0.5, m)
+                : (me.own ? 1.6 : 2.1) * Math.max(0.5, m) +
+                  (room ? 2.4 : RUN - 1.6) * Math.min(1, Math.max(0, (push - 0.7) / 0.25)) ** 1.5
           : 0;
     // yaw is where the camera sits; walking forward goes away from it
     const s = Math.sin(yaw),
@@ -1760,6 +1762,11 @@ async function boot() {
         if (room) venue.hallCollide(pos, 0.3);
       }
     }
+    {
+      const v = vel.length(),
+        q = Math.hypot(pos.x - px, pos.z - pz) / Math.max(dt, 0.001);
+      held1 += ((v > 0.4 && q < v * 0.85 ? q / v : 1) - held1) * (1 - Math.exp(-dt * 12));
+    } // held by a wall: the legs slow down with the body
     room = !onRoof && pos.y < 6 && venue.inRoom(pos);
     if (room && flying) mount1();
     // safety net: never end a step deep inside a house
@@ -1817,7 +1824,7 @@ async function boot() {
     }
     me.flat = room || onRoof || flying;
     me.m.position.copy(pos);
-    me.pose(dt, flying ? 0 : Math.hypot(vel.x, vel.z), !flying && !ground);
+    me.pose(dt, flying ? 0 : Math.hypot(vel.x, vel.z) * held1, !flying && !ground);
     if (flying) flightPose(dt);
     else {
       const a = me.m.rotation.y,

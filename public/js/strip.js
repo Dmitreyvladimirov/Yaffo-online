@@ -161,8 +161,8 @@ const STEEL = '#2a2c31',
   RUB = '#1b1a1c';
 const wheel = (R, n, col) => {
   const g = [
-    paint(new THREE.TorusGeometry(R - 0.012, 0.016, 7, 44).rotateY(Math.PI / 2), RUB),
-    paint(new THREE.TorusGeometry(R - 0.034, 0.011, 5, 44).rotateY(Math.PI / 2), col),
+    paint(new THREE.TorusGeometry(R - 0.012, 0.016, 5, 26).rotateY(Math.PI / 2), RUB),
+    paint(new THREE.TorusGeometry(R - 0.034, 0.011, 3, 26).rotateY(Math.PI / 2), col),
     paint(new THREE.CylinderGeometry(0.028, 0.028, 0.13, 12).rotateZ(Math.PI / 2), BR),
   ];
   for (let i = 0; i < n; i++) {
@@ -620,7 +620,16 @@ export class Riders {
       const m = o.p.m;
       m.position.copy(o.g.position);
       m.rotation.set(0, ry, sway, 'YXZ');
-      m.castShadow = far < 34;
+      if (U.uDM) m.castShadow = false;
+      else {
+        m.castShadow = far < 22;
+        if (o.sh !== m.castShadow) {
+          o.sh = m.castShadow;
+          o.g.traverse((q) => {
+            if (q.isMesh) q.castShadow = o.sh;
+          });
+        }
+      }
       o.lag = (o.lag || 0) + dt;
       if (far > 45 && (o.skip = ((o.skip || 0) + 1) % 2)) continue;
       o.p.pose(o.lag, 0, false, false);

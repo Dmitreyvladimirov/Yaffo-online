@@ -1,5 +1,7 @@
 // What the shops sell tonight. Which shop is where, and what kind of shop it is, comes from the municipal registers;
 // the goods are the same goods, only awake: tea pours itself, boots walk, a pet shop keeps small dragons.
+import { coarse } from './detail.js';
+import { behind } from './city.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, canvasTex } from './env.js';
@@ -1281,10 +1283,23 @@ export class Wares {
       o.receiveShadow = true;
       scene.add(o);
       this.sets[k] = o;
+      o.userData.thin = 1;
+      if (skin.goods) {
+        const f = (o.far = new THREE.InstancedMesh(coarse(g, 0.07), m, n));
+        f.count = 0;
+        f.frustumCulled = false;
+        f.receiveShadow = true;
+        f.userData.thin = 1;
+        scene.add(f);
+      }
     }
   }
   update(dt, p, hide) {
-    for (const k in this.sets) this.sets[k].visible = !hide;
+    for (const k in this.sets) {
+      const o = this.sets[k];
+      o.visible = !hide && o.count > 0;
+      if (o.far) o.far.visible = !hide && o.far.count > 0;
+    }
     if ((this.t -= dt) > 0 || hide) return;
     this.t = 0.4;
     const n = {},
@@ -1294,18 +1309,21 @@ export class Wares {
       .filter((q) => q[0] < R)
       .sort((a, b) => a[0] - b[0])) {
       const s = q[1],
-        o = this.sets[s.k],
-        i = n[s.k] || 0;
-      if (!o || i >= o.instanceMatrix.count || c++ >= this.max) continue;
+        a = this.sets[s.k],
+        o = a?.far && q[0] > 11 ? a.far : a,
+        i = (o && n[o.uuid]) || 0;
+      if (!o || i >= o.instanceMatrix.count || behind(s.x, s.z, p, 14) || c++ >= this.max) continue;
       this.o.position.set(s.x, s.y, s.z);
       this.o.rotation.y = s.ry;
       this.o.updateMatrix();
       o.setMatrixAt(i, this.o.matrix);
-      n[s.k] = i + 1;
+      n[o.uuid] = i + 1;
     }
-    for (const k in this.sets) {
-      this.sets[k].count = n[k] || 0;
-      this.sets[k].instanceMatrix.needsUpdate = true;
-    }
+    for (const k in this.sets)
+      for (const o of [this.sets[k], this.sets[k].far])
+        if (o) {
+          o.count = n[o.uuid] || 0;
+          o.instanceMatrix.needsUpdate = true;
+        }
   }
 }

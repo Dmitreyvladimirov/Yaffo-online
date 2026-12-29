@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, canvasTex, U } from './env.js';
 import { lib } from './people.js';
 import { Strider } from './walker/strider.js';
-import { HAT, hatMat, lanternGeo, brass, flame } from './hero.js';
+import { WIZHAT as HAT, hatMat, lanternGeo, brass, flame } from './hero.js';
 
 const paint = (g, col) => {
   g = g.index ? g.toNonIndexed() : g;

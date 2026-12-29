@@ -1,6 +1,7 @@
 // What stands on the pavements of the flea market: tables of old brass and china, rugs, painted chests, clothes, crates, mirrors, cafe
 // tables, stone cubes along the kerb and strings of bulbs over the street. Kinds and places follow street panoramas of 2023 and
 // photographs of 2019; every single thing is invented and carries no brand. Shared by both looks.
+import { tiers } from './detail.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, canvasTex } from './env.js';
@@ -1150,10 +1151,9 @@ export class Bazaar {
     this.tris = 0;
     for (const l of parts.values()) {
       const g = mergeGeometries(l),
-        m = new THREE.Mesh(g, mat);
-      m.castShadow = m.receiveShadow = true;
-      this.tris += g.attributes.position.count / 3;
-      this.lod(scene, m, low ? 60 : 130);
+        n = g.attributes.position.count / 3;
+      this.tris += n;
+      tiers(scene, g, mat, 'bazaar', { near: 7, S: low ? 12 : 24, far: low ? 60 : 130 });
     }
     // strings of bulbs from side to side
     const wire = [],
