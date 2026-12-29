@@ -9,13 +9,14 @@ The MIT licence in `LICENSE` covers the code. Everything below keeps its own ter
 | Arabic stop and street names | `public/data/world.json` | Israel Ministry of Transport GTFS, OpenStreetMap, checked against the Jaffa news site yaffa48 | Names only; no text was copied |
 | Bodies, faces, hair and clothes of the hero and the passers-by | `public/data/hero/`, `public/data/hero-magic/`, `public/data/real/people/` | [MakeHuman community assets](http://www.makehumancommunity.org/) | CC0 |
 | Jumps | `public/data/walk.json` | [Universal Animation Library](https://quaternius.com/) by Quaternius | CC0 |
-| Other characters, walking, running and talking | `public/data/people.json`, `public/data/walk.json`, `public/img/people/`, `public/img/real/player.webp` | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | MIT, text in `public/img/people/LICENSE.txt` |
-| Surface scans and sky | `public/img/pbr/`, `public/img/stone/`, `public/img/trees/bark*`, the other files in `public/img/real/` | [Poly Haven](https://polyhaven.com/) | CC0 |
+| Other characters, walking, running and talking | `public/data/people/`, `public/data/cast/` (pictures of the same characters), `public/data/walk.json`, `public/img/people/`, `public/img/real/player.webp` | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | MIT, text in `public/img/people/LICENSE.txt` |
+| Surface scans and sky | `public/img/pbr/`, `public/img/stone/`, `public/img/shops/` (partly own drawings), `public/img/trees/bark*`, the other files in `public/img/real/` | [Poly Haven](https://polyhaven.com/) | CC0 |
 | Letters on the Sabil Suleiman fountain | `public/img/sabil-letters.webp` | redrawn from [ISR-2013-Jaffa-Sabil Suleiman](https://commons.wikimedia.org/wiki/File:ISR-2013-Jaffa-Sabil_Suleiman.jpg) by Godot13, Wikimedia Commons | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), also for this file |
 | Radio tracks, city sounds and voices | `public/radio/sounds/`, `public/radio/speech/`, `public/radio/tracks/` | Free Music Archive, Internet Archive, Freesound, Common Voice, Omnilingual ASR Corpus and others | CC0 or CC BY, listed file by file in `public/radio/CREDITS-music.md` and `CREDITS-sounds.md` |
 | Famous songs and DJ mixes | not stored here | official YouTube and Mixcloud players, loaded only when the listener picks the station | terms of YouTube and Mixcloud |
 | Places with a link to Google Maps | `public/data/places.json` | municipal business licences, Overture Maps | as above; nothing is taken from Google |
 | 3D engine | `public/vendor/three/` | [three.js](https://threejs.org/) r180 | MIT, text next to the files |
+| Mesh simplifier | `public/js/lib/` | [meshoptimizer](https://github.com/zeux/meshoptimizer) by Arseny Kapoulkine | MIT, text next to the file |
 | Fonts | loaded from Google Fonts, not stored here | David Libre, Noto Kufi Arabic, Alegreya, Alegreya Sans, Rubik, Secular One, Yeseva One, Pirata One | SIL Open Font License |
 
 ## Licence of the map data

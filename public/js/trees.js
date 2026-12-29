@@ -1,4 +1,5 @@
 // Trees of the municipal survey. Each kind has its own trunk, limbs and leaves; positions, crown widths and tints come from open data.
+import { behind } from './city.js';
 import * as THREE from 'three';
 import { std, U } from './env.js';
 
@@ -236,8 +237,9 @@ const bend = (a, b, sag, n = 5) => {
   });
 };
 // lod 0 near, 1 middle distance. Returns { wood, leaf } in metres
-export function treeGeo(sp, lod) {
-  const K = KIND[sp],
+export function treeGeo(sp, lod, thin = 1) {
+  const K =
+      thin > 1 ? { ...KIND[sp], cards: KIND[sp].cards / thin, card: KIND[sp].card * Math.pow(thin, 0.42) } : KIND[sp],
     r = rng(sp * 97 + 13),
     W = new Buf(),
     F = new Buf(),
@@ -721,6 +723,8 @@ export class Trees {
   constructor(scene, list, G, low) {
     const { leaf, wood } = mats();
     this.low = low;
+    this.S = [];
+    this.seen = '';
     this.L = KIND.map(() => []);
     for (const [x, z, kind, r, col, h] of list) {
       const sp = !kind && r > GROWN ? OLD : kind,
@@ -756,11 +760,13 @@ export class Trees {
           q.castShadow = q.receiveShadow = cast;
           q.frustumCulled = false;
           q.count = 0;
+          q.userData.thin = 1;
           q.setColorAt(0, new THREE.Color());
           scene.add(q);
           return q;
         };
-      const a = treeGeo(sp, low ? 1 : 0),
+      const a = treeGeo(sp, low ? 1 : 0, 1.35),
+        h = low ? null : treeGeo(sp, 0, 3.2),
         b = treeGeo(sp, 1),
         S = span(K),
         u = K.own ? 0 : (sp % 4) / 4,
@@ -780,42 +786,83 @@ export class Trees {
           emissive: `vec2 bq=vec2(vQ.x/${(K.R * 1.1).toFixed(2)},(vQ.y-${((K.H + (K.lo || K.H - 2)) / 2).toFixed(2)})/${((K.H - (K.lo || K.H - 2)) / 2).toFixed(2)}); vec3 bn=normalize(vR*bq.x+vec3(0.,bq.y*.8+.35,0.)+normalize(vec3(vR.z*-1.,0.,vR.x))*.75); normal=normalize((viewMatrix*vec4(bn,0.)).xyz); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,1.2,.45)*uSunC*cityLight(vec3(0.)).x*(1.-uNight*.85)*(.12+.5*pow(max(dot(normalize(vFogW),uSunDir),0.),5.));`,
         },
       );
+      this.S.push([shade(mk(b.leaf, leaf, 120, true)), shade(mk(b.wood, wood, 120, true))]);
       return [
-        [mk(a.leaf, leaf, cap[0], true), mk(a.wood, wood, cap[0], true)],
-        [mk(b.leaf, leaf, cap[1], true), mk(b.wood, wood, cap[1], false)],
+        [mk(a.leaf, leaf, cap[0], false), mk(a.wood, wood, cap[0], false)],
+        h ? [mk(h.leaf, leaf, cap[0], false), mk(h.wood, wood, cap[0], false)] : null,
+        [mk(b.leaf, leaf, cap[1], false), mk(b.wood, wood, cap[1], false)],
         [mk(pg, fm, cap[2], false)],
-      ];
+      ].map((g) => {
+        g?.forEach((m) => (m.receiveShadow = m.material !== fm));
+        return g;
+      });
     });
     this.last = V(1e9, 0, 0);
   }
   update(p) {
-    if (p.distanceToSquared(this.last) < 36) return;
+    let v = '';
+    for (let i = 0; i < 12; i++)
+      v += behind(p.x + 90 * Math.sin(i * 0.5236), p.z + 90 * Math.cos(i * 0.5236), p) ? 1 : 0; // the view has turned
+    if (v === this.seen && p.distanceToSquared(this.last) < 16) return;
+    this.seen = v;
     this.last.copy(p);
     const o = new THREE.Object3D(),
-      N = this.low ? [16, 48, 420] : [30, 85, 900];
+      N = this.low ? [16, 0, 40, 420] : [11, 28, 75, 900],
+      SH = this.low ? 24 : 46;
     this.L.forEach((l, sp) => {
-      const M = this.M[sp];
-      for (const g of M) for (const m of g) m.count = 0;
+      const M = this.M[sp],
+        S = this.S[sp];
+      for (const g of M) if (g) for (const m of g) m.count = 0;
+      let c = 0;
       for (const t of l) {
         const d = Math.hypot(t[0] - p.x, t[1] - p.z);
         if (d > N[2]) continue;
-        let k = d < N[0] ? 0 : d < N[1] ? 1 : 2;
-        while (k < 2 && M[k][0].count >= M[k][0].instanceMatrix.count) k++;
+        let k = d < N[0] ? 0 : d < N[1] ? 1 : d < N[2] ? 2 : 3;
+        while (k < 3 && (!M[k] || M[k][0].count >= M[k][0].instanceMatrix.count)) k++;
+        const hid = behind(t[0], t[1], p, 16),
+          sh = d < SH && c < 120;
+        if (hid && !sh) continue;
         o.position.set(t[0], 0.12, t[1]);
-        o.rotation.y = k === 2 ? 0 : t[4];
+        o.rotation.y = k === 3 ? 0 : t[4];
         o.scale.set(t[2], t[3], t[2]);
         o.updateMatrix();
+        if (sh) {
+          for (const m of S) m.setMatrixAt(c, o.matrix);
+          c++;
+        }
+        if (hid) continue;
         for (const m of M[k]) {
           m.setMatrixAt(m.count, o.matrix);
           m.setColorAt(m.count++, m === M[k][1] ? WHITE : t[5]);
         }
       }
+      for (const m of S) {
+        m.userData.n = c;
+        m.castShadow = c > 0;
+        m.instanceMatrix.needsUpdate = true;
+      }
       for (const g of M)
-        for (const m of g) {
-          m.instanceMatrix.needsUpdate = true;
-          m.instanceColor.needsUpdate = true;
-        }
+        if (g)
+          for (const m of g) {
+            m.visible = m.count > 0;
+            m.instanceMatrix.needsUpdate = true;
+            m.instanceColor.needsUpdate = true;
+          }
     });
   }
 }
 const WHITE = new THREE.Color(1, 1, 1);
+// a mesh that only casts a shadow: it has no copies while the picture itself is drawn
+const shade = (m) => {
+  m.receiveShadow = false;
+  m.count = 0;
+  m.userData.n = 0;
+  m.userData.thin = 1;
+  m.onBeforeShadow = () => {
+    m.count = m.userData.n;
+  };
+  m.onAfterShadow = () => {
+    m.count = 0;
+  };
+  return m;
+};

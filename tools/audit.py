@@ -17,6 +17,8 @@ KNOWN = {
     'public/img/real/stone.webp': 'Poly Haven, CC0',
     'public/img/trees/*.webp': 'own drawings; bark from Poly Haven, CC0',
     'public/img/people/*.webp': 'Microsoft Rocketbox, MIT',
+    'public/img/shops/*.webp': 'Poly Haven, CC0, and own drawings',
+    'public/data/cast/*.webp': 'own renders of the Rocketbox (MIT) and MakeHuman (CC0) characters',
     'public/img/stone/*.webp': 'Poly Haven, CC0',
     'public/data/hero-magic/*.webp': 'MakeHuman community assets, CC0, recoloured',
     'public/img/sabil-letters.webp': 'drawn over a photograph by Godot13, CC BY-SA 4.0',
@@ -67,8 +69,8 @@ for folder, dirs, files in os.walk(root):
             if re.search('[\u0400-\u04ff]', line) and (not code or re.match(r'\s*(//|/?\*)', line)):
                 bad.append((f'{rel}:{i}', 'Russian outside the translations'))
         for name, rule in RULES.items():
-            if name == 'e-mail address' and '@' not in text:
-                continue        # quick way out for megabytes of packed numbers
+            if name == 'e-mail address' and ('@' not in text or rel.startswith('public/js/lib/')):
+                continue        # quick way out for megabytes of packed numbers; authors sign their own libraries
             for m in list(re.finditer(rule, text))[:3]:
                 bad.append((f'{rel}:{text.count(chr(10), 0, m.start()) + 1}', f'{name}: {m.group(0)[:60]}'))
 for b in bad:

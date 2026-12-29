@@ -150,7 +150,7 @@ export class Clip {
     pose.c[1] += (this.con[1][i] * (1 - k) + this.con[1][i + 1] * k) * w;
   }
 }
-export const CYC = ['stroll', 'walk', 'walkF2', 'runS', 'run', 'runF2'];
+export const CYC = ['stroll', 'walk', 'walkF2', 'runS', 'run', 'runF'];
 // clips of a file are unpacked once for each skeleton; ready() gives them when they are already here
 const got = new Map(),
   here = new Map();
@@ -173,7 +173,7 @@ async function unpack(url, rest) {
   const j = await (await fetch(url)).json(),
     out = {};
   for (const [k, c] of Object.entries(j.clips))
-    out[k] = new Clip(k, c, j.bones, rest, CYC.includes(k) || k === 'fwalk' || k === 'fstroll');
+    out[k] = new Clip(k, c, j.bones, rest, CYC.includes(k) || k === 'fwalk' || k === 'fstroll' || k === 'runF2');
   out.bones = j.bones;
   return out;
 }

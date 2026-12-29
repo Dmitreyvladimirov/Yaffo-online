@@ -1,7 +1,7 @@
 // The hero with the new body and the new motion. Same methods as Person (pose, sit, reach, m, b), so the game can use either.
 // HERO below, or #hero=old and #hero=new in the address, chooses between them.
 import * as THREE from 'three';
-import { lib, Person } from '../people.js';
+import { lib, folk, Person } from '../people.js';
 import { std } from '../env.js';
 import { loadClips } from './clips.js';
 import { human } from './human.js';
@@ -12,7 +12,14 @@ export const HERO = /hero=(old|new)/.exec(location.hash)?.[1] || 'new';
 const EDGE =
   'vec3 pv=normalize(vFogW); float rim=pow(max(0.,1.-abs(dot((vec4(normal,0.)*viewMatrix).xyz,pv))),3.); totalEmissiveRadiance+=diffuseColor.rgb*uNight*uNight*vec3(.34,.24,.26); totalEmissiveRadiance+=diffuseColor.rgb*rim*uSunFog*(.12+.9*pow(max(dot(pv,uSunDir),0.),2.));';
 const OWN = ['skin', 'eyes', 'lashes', 'brows', 'hair'],
-  MAKE = (o, k) => std(o, { key: 'hero' + k.replace('~', ''), emissive: EDGE });
+  MAKE = (o, k) =>
+    std(o, {
+      key: 'hero' + k.replace('~', ''),
+      emissive:
+        k === 'skin' || k === 'eyes'
+          ? EDGE.replace('diffuseColor.rgb*rim', 'diffuseColor.rgb*(1.-smoothstep(.2,.6,vIn))*rim')
+          : EDGE,
+    });
 // scene; floor(x, z): height of the ground there. Falls back to the old hero when the files do not arrive
 export async function makeHero(scene, floor) {
   if (HERO === 'old') return new Person(scene);
@@ -85,6 +92,7 @@ export class Walker {
     this.s = o.s;
     this.m.add(this.s);
     o.mx.uncacheRoot(o.m);
+    folk.delete(o);
   }
   // speed and heading from the wish of the player: vel is changed, the heading goes to m.rotation.y
   steer(dt, vel, want, ground) {

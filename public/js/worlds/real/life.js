@@ -1,6 +1,7 @@
 // Everything that makes the street look lived in and is not architecture: roofs with water heaters and dishes, traffic lights, road signs,
 // painted kerbs' posts, bins, scooters, sagging cables. new Life(scene, w, B, G, low). Placement at the crossing of Jerusalem Boulevard
 // follows street photographs of 2018 (KartaView contributors, CC BY-SA 4.0), elsewhere open data (signals, houses) and habit.
+import { prop, props } from '../../props.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, patch, canvasTex, U } from '../../env.js';
@@ -191,8 +192,17 @@ function roofs(scene, B, mat, low) {
     [pergola, P, true, far],
     [cond, Q, false, low ? 70 : 110],
   ])
-    up.push(...(inst(scene, g, mat, l, sh, f, false, 60) || []));
-  upper(up);
+    prop(scene, g, mat, l, sh, f, {
+      up: true,
+      shape:
+        g === heater
+          ? M([
+              cyl(0, 0.9, -0.35, 0.29, 1, '#e9e8e2', 0.22, 5),
+              geo(new THREE.PlaneGeometry(1.1, 1.95).rotateX(0.62 - Math.PI / 2).translate(0, 0.76, 0.75), '#10161f'),
+              geo(new THREE.PlaneGeometry(1.1, 1.95).rotateX(0.62 + Math.PI / 2).translate(0, 0.7, 0.75), '#9ea3a5'),
+            ])
+          : null,
+    });
 }
 // round and square road signs and street plates in one picture: cell n of an 8 x 4 sheet
 const PLATES = [];
@@ -521,7 +531,7 @@ export class Life {
     const lit = (g, m, l, sh, far) => {
       const c = l.map((q) => q.slice(0, 7));
       if (!l.length) return;
-      inst(scene, g, m, c, sh, far);
+      prop(scene, g, m, c, sh, far);
     };
     lit(arm, met, aL, true, 260);
     lit(pole, met, pL, true, 220);
@@ -585,7 +595,7 @@ export class Life {
       if (G.at(...q) !== 0) continue;
       sgn(q[0], q[1], Math.atan2(-e.dx, -e.dz), [[2.5, 0.6, 0.6, 6]]);
     }
-    inst(scene, pole2, met, post, true, 180);
+    prop(scene, pole2, met, post, true, 180);
     // steel posts, green bins, parked scooters and bicycles
     const bol = M([
         cyl(0, 0, 0, 0.1, 0.78, '#b9bcbd', 0.1, 18),
@@ -603,7 +613,7 @@ export class Life {
         [104.0, -323.4],
         [102.5, -323.6],
       ].map(([x, z]) => [x, KERB, z, R() * 6, 1, 1, 1]);
-    inst(scene, bol, std({ vertexColors: true, roughness: 0.34, metalness: 0.75 }, { key: 'steel' }), bl, true, 160);
+    prop(scene, bol, std({ vertexColors: true, roughness: 0.34, metalness: 0.75 }, { key: 'steel' }), bl, true, 160);
     bl.forEach((q) => {
       G.circle(q[0], q[2], 0.15);
       G.block(q[0], q[2], 0, 0.13, 0, 0, 0.9);
@@ -675,7 +685,7 @@ export class Life {
       if (R() < 0.55 && G.at(X, Z) === 0 && G.at(X + 1.6, Z) === 0 && G.at(X - 1.2, Z) === 0)
         row(X, Z, 0.85, 0.1, R() < 0.5 ? 0.2 : 3.3, 1 + ((R() * 4) | 0));
     }
-    kinds.forEach((g, i) => inst(scene, g, met, sc[i], true, low ? 60 : 130));
+    kinds.forEach((g, i) => prop(scene, g, met, sc[i], true, low ? 60 : 130));
     const bin = M([
         cyl(0, 0.16, 0, 0.24, 0.72, '#2e5a43', 0.27, 14),
         cyl(0, 0.88, 0, 0.285, 0.06, '#234534', 0.285, 14),
@@ -691,7 +701,7 @@ export class Life {
         G.circle(X, Z, 0.28);
       }
     }
-    inst(scene, bin, mat, bn, true, 150);
+    prop(scene, bin, mat, bn, true, 150);
     // twin-headed street lamp with cameras at the corner of the boulevard's garden
     const twin = M([
       cyl(0, 0, 0, 0.12, 9.4, '#8f9294', 0.06, 12),
@@ -709,7 +719,7 @@ export class Life {
       ]),
       box(0, 4.75, 0.06, 0.5, 0.06, 0.06, '#8f9294'),
     ]);
-    inst(scene, twin, met, [[116.0, KERB, -319.4, 0.15, 1, 1, 1]], true, 400);
+    prop(scene, twin, met, [[116.0, KERB, -319.4, 0.15, 1, 1, 1]], true, 400);
     G.circle(116, -319.4, 0.2);
     G.block(116, -319.4, 0, 0.13, 0, 0, 6);
     // the corner house of the photograph: big dish on the parapet, cables let down the wall, laundry
@@ -799,7 +809,7 @@ export class Life {
           );
         }
       scene.add(Object.assign(new THREE.Mesh(M(P), met), { castShadow: true, receiveShadow: true }));
-      inst(
+      prop(
         scene,
         dishGeo(1.25),
         met,
@@ -844,7 +854,7 @@ export class Life {
       g.fillStyle = '#4a4a49';
       g.fillRect(34, 54, 60, 20);
     });
-    inst(
+    prop(
       scene,
       new THREE.CircleGeometry(0.34, 20).rotateX(-Math.PI / 2),
       std({
@@ -864,7 +874,7 @@ export class Life {
         (t) => t[1] > -3150 && t[1] < -1960 && !t[2] && Math.abs(t[0] / 10 - 116.9 + (t[1] / 10 + 300) * 0.1155) < 5,
       )
       .map((t) => [t[0] / 10, KERB + 0.066, t[1] / 10, 0.115, 1, 1, 1]);
-    inst(
+    prop(
       scene,
       M([
         geo(new THREE.PlaneGeometry(2.1, 2.1).rotateX(-Math.PI / 2), '#5f4d39'),
@@ -885,5 +895,6 @@ export class Life {
   }
   update(t, dt, pos) {
     this.ph.value = t / 46;
+    if (pos) props(pos);
   }
 }

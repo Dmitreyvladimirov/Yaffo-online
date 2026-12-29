@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, patch, U } from './env.js';
 import { Cloak } from './walker/cloak.js';
+import { PEAK, feltMat, swing } from './walker/hat.js';
 
 const paint = (g, col) => {
   g = g.index ? g.toNonIndexed() : g;
@@ -14,8 +15,10 @@ const paint = (g, col) => {
   g.deleteAttribute('uv');
   return g;
 };
-export const HAT = (felt = '#143a40', band = '#9a5a1e') => {
-  // a soft hat with a wide brim and a bent tip
+// the hat of the hero, fitted to the measured head
+export const HAT = (c, b) => PEAK(c, b && '#' + new THREE.Color(b).multiplyScalar(0.32).getHexString());
+export const WIZHAT = (felt = '#143a40', band = '#9a5a1e') => {
+  // the tall hat of the crowd: a wide brim and a bent tip
   // the tip falls over in two folds, the felt is creased, the brim is thick and wavy
   const M = 34,
     N = 40,
@@ -120,13 +123,17 @@ export const hatMat = () =>
     },
   ));
 // the head bone points up along its own x axis
+// the bone points up along x and forward along y; the band sits just above the brows and lower at the back
 export const wearHat = (person, geo) => {
   const h = person.b.find((b) => b.name === 'Bip01_Head'),
-    m = new THREE.Mesh(geo, hatMat());
-  m.rotation.set(0, 0, -Math.PI / 2);
-  m.rotation.order = 'ZYX';
+    m = new THREE.Mesh(geo, feltMat());
+  m.quaternion
+    .setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)),
+    )
+    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.27));
   m.scale.setScalar(1.12);
-  m.position.set(0.128, 0.012, 0);
+  m.position.set(0.09, -0.004, 0);
   m.castShadow = true;
   h.add(m);
   return m;
@@ -229,10 +236,13 @@ export class Hero {
       ]),
       brass(),
     );
-    this.wand.add(w);
+    this.stick = new THREE.Group();
+    this.stick.add(w);
+    this.wand.add(this.stick);
     this.tip = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), flame());
     this.tip.position.y = 0.35;
-    this.wand.add(this.tip);
+    this.stick.add(this.tip);
+    this.held = 0;
     this.wand.position.set(0.085, 0.0, 0.025);
     this.wand.rotation.z = -Math.PI / 2;
     this.B.ha.add(this.wand);
@@ -244,7 +254,7 @@ export class Hero {
     const lb = new THREE.Mesh(lanternGeo(), brass());
     lb.castShadow = false;
     this.lan.add(lb);
-    this.core = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10).scale(1, 1.4, 1), flame());
+    this.core = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10).scale(1, 1.5, 1), flame('#ff9f3d', 1.7));
     this.lan.add(this.core);
     scene.add(this.lan);
     this.lan.position.copy(me.m.position);
@@ -268,6 +278,39 @@ export class Hero {
     b.quaternion.slerp(qb, k);
     b.updateWorldMatrix(false, true);
   }
+  // the soft point of the hat lags behind the head: 2.5 swings a second, soon at rest
+  point(dt) {
+    const h = this.hat.parent.matrixWorld.elements,
+      x = h[12],
+      y = h[13],
+      z = h[14],
+      P = (this.pt ||= { x, y, z, vx: 0, vy: 0, vz: 0, a: 0, b: 0, da: 0, db: 0 }),
+      d = Math.max(dt, 0.004);
+    if (Math.hypot(x - P.x, y - P.y, z - P.z) > 2) Object.assign(P, { x, y, z, vx: 0, vy: 0, vz: 0 });
+    const k = 1 - Math.exp(-dt * 30),
+      vx = P.vx + ((x - P.x) / d - P.vx) * k,
+      vy = P.vy + ((y - P.y) / d - P.vy) * k,
+      vz = P.vz + ((z - P.z) / d - P.vz) * k,
+      cl = (q) => Math.max(-14, Math.min(14, q)),
+      ax = cl((vx - P.vx) / d),
+      ay = cl((vy - P.vy) / d),
+      az = cl((vz - P.vz) / d),
+      r = this.me.m.rotation.y,
+      s = Math.sin(r),
+      c = Math.cos(r);
+    Object.assign(P, { x, y, z, vx, vy, vz });
+    const sx = -(ax * c - az * s) - 0.5 * (vx * c - vz * s),
+      sz = -(ax * s + az * c) - 0.55 * (vx * s + vz * c) - ay * 0.5,
+      n = Math.max(1, Math.ceil(dt / 0.01)),
+      e = dt / n;
+    for (let i = 0; i < n; i++) {
+      P.da += (sx * 3 - 246 * P.a - 11 * P.da) * e;
+      P.db += (sz * 3 - 246 * P.b - 11 * P.db) * e;
+      P.a += P.da * e;
+      P.b += P.db * e;
+    }
+    swing.value.set(Math.max(-0.06, Math.min(0.06, P.a * 0.3)), Math.max(-0.06, Math.min(0.06, P.b * 0.3)));
+  }
   set reset(v) {
     this.cape.reset = v;
   }
@@ -286,7 +329,7 @@ export class Hero {
       }
     }
     (this.was ||= new THREE.Vector3()).copy(M0);
-    this.lan.scale.setScalar(ride ? (this.ls ??= this.lan.scale.x) * 0.5 : (this.ls ??= this.lan.scale.x));
+    this.lan.scale.setScalar((this.ls ??= 1) * (ride ? 0.4 : 0.66));
     const m = this.me.m,
       t = U.uTime.value;
     this.broom.visible = this.fly;
@@ -307,12 +350,18 @@ export class Hero {
             this.aim(b, vb.subVectors(at, vb).normalize(), k);
           }
     }
+    // the wand is drawn from the sleeve for a spell and goes back a moment later
+    this.held = this.cast > 0 ? 1.1 : Math.max(0, this.held - dt);
+    const out = Math.min(1, this.held * 6);
+    this.stick.scale.setScalar(Math.max(0.001, out));
+    this.stick.visible = out > 0;
     if (c > 0) {
       this.aim(this.B.up, this.dir, c);
       this.aim(this.B.fo, this.dir, c * 0.95);
       this.aim(this.B.ha, this.dir, c * 0.9);
     }
     this.cast = Math.max(0, this.cast - dt);
+    this.point(dt);
     m.updateMatrixWorld(true);
     this.cape.update(dt, this.fly, ride);
     this.tip.scale.setScalar(1 + c * 1.6);
@@ -320,11 +369,11 @@ export class Hero {
     const a = m.rotation.y,
       s = Math.sin(a),
       q = Math.cos(a),
-      side = this.fly ? 0.75 : 0.62;
+      side = this.fly ? 0.75 : 0.6;
     va.set(
-      m.position.x + q * side - s * 0.1,
-      m.position.y + 1.75 + Math.sin(t * 1.7) * 0.05,
-      m.position.z - s * side - q * 0.1,
+      m.position.x + q * side + s * 0.12,
+      m.position.y + 1.62 + Math.sin(t * 1.7) * 0.05,
+      m.position.z - s * side + q * 0.12,
     );
     if (this.lan.position.distanceTo(va) > 5) this.lan.position.copy(va);
     this.lan.position.lerp(va, 1 - Math.exp(-dt * 7));

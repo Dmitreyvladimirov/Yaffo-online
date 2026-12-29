@@ -404,7 +404,7 @@ export class Saloon {
     ]) {
       const g = build(k);
       for (const [geo, mat, sh] of [
-        [g.solid, m, true],
+        [g.solid, m, false],
         [g.glass, gm, false],
         [signGeo(k), sm, false],
       ]) {

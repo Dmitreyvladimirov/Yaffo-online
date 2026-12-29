@@ -30,7 +30,7 @@ export const WALL = {
 export const LM = {
   35628: { style: 6, color: '#ecd6b4' },
   36846: { style: 5, color: '#efe8de' },
-  8342: { style: 5, color: '#d8cbb4' },
+  5756: { style: 5, color: '#e6e2da' },
   2231: { style: 0, color: '#f0c894' },
   32824: { style: 1, color: '#efe0cc' },
   4869: { skip: true },
@@ -79,7 +79,7 @@ export const PLACES = [
   },
   {
     id: 'nabil',
-    b: 8342,
+    b: 5756,
     he: 'תיאטרון גשר',
     addr: '9',
     en: ['Gesher Theatre', 'The home of the Gesher company, founded by actors from the Soviet Union.'],
@@ -373,20 +373,7 @@ export class Landmarks {
       );
     } // the house itself is in blvd.js
     // Nabil / Noga
-    {
-      const e = (this.at.nabil = set(8342, -1, 0));
-      this.box(0, 3.7, 1.4, e.L * 0.8, 0.7, 2.8, M.teal);
-      for (let i = 0; i < 44; i++) this.ball((i / 43 - 0.5) * e.L * 0.79, 3.42, 2.84, 0.07);
-      for (let i = -2; i <= 2; i++) this.box(i * 2.7, 8.2, 0.1, 1.1, 6.4, 0.2, M.glass);
-      for (const y of [4.7, 11.8]) this.box(0, y, 0.2, e.L, 0.3, 0.5, M.white);
-      for (const x of [-3.2, -1.1, 1.1, 3.2]) this.box(x, 1.5, 0.06, 1.8, 2.7, 0.12, M.glass);
-      this.box(e.L / 2 - 1.6, 8.5, 1, 0.5, 8, 1.8, M.teal);
-      this.put(plate('תיאטרון גשר', '#ffffff', '#23272c', 6, 0.9, 130), 0, 4.95, 2.6);
-      for (const x of [-7.5, 7.5]) {
-        this.box(x, 1.7, 0.08, 1.7, 2.4, 0.1, M.gold);
-        this.box(x, 1.7, 0.12, 1.45, 2.1, 0.1, M.red);
-      }
-    }
+    this.at.nabil = set(5756, -1, 0); // Gesher Theatre, built in gesher.js
     this.at.tatosian = facing(by[25523][6], 1, 0); // the house itself is in houses.js
     // Khalaf house: ground-floor loggia
     this.at.khalaf = facing(by[32824][6], -1, 0); // blvd.js

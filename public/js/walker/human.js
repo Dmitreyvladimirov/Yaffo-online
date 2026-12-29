@@ -7,21 +7,35 @@ const LOOK = {
   brows: { alpha: 1, color: '#c9b6a8' },
   hair: { alpha: 1, roughness: 0.8 },
 };
-// light goes a little under the skin: the edge of a shadow is soft and red
-const flesh = (m) => {
+// light goes a little under the skin: the edge of a shadow is soft and red. aIn (people-lab/build/inside.py) tells how much of the sky a point
+// cannot see because of the head itself; phones draw no shadows of people, and without it the sun would shine out of the mouth and the eyelids
+const flesh = (m, skin) => {
   const was = m.onBeforeCompile,
     key = m.customProgramCacheKey;
   m.onBeforeCompile = (s, r) => {
     was.call(m, s, r);
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <lights_physical_pars_fragment>',
-      THREE.ShaderChunk.lights_physical_pars_fragment.replace(
-        'vec3 irradiance = dotNL * directLight.color;',
-        'float wrapN = dot( geometryNormal, directLight.direction ); vec3 irradiance = saturate( ( wrapN + vec3( .28, .1, .06 ) ) / vec3( 1.28, 1.1, 1.06 ) ) * directLight.color;',
-      ),
-    );
+    s.vertexShader =
+      'attribute float aIn; varying float vIn;\n' +
+      s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvIn=aIn;');
+    const lit = skin
+      ? 'saturate( ( dot( geometryNormal, directLight.direction ) + vec3( .28, .1, .06 ) ) / vec3( 1.28, 1.1, 1.06 ) )'
+      : 'dotNL';
+    s.fragmentShader =
+      'varying float vIn;\n' +
+      s.fragmentShader
+        .replace(
+          '#include <lights_physical_pars_fragment>',
+          THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+            'vec3 irradiance = dotNL * directLight.color;',
+            `vec3 irradiance = ${lit} * directLight.color * ( 1. - smoothstep( .35, .7, vIn ) );`,
+          ),
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          'outgoingLight*=1.-.75*smoothstep(.35,.9,vIn); outgoingLight*=min(1.,1.3/max(.001,max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)))); \n#include <opaque_fragment>',
+        );
   };
-  m.customProgramCacheKey = () => key.call(m) + 'flesh';
+  m.customProgramCacheKey = () => key.call(m) + 'flesh' + (skin ? '' : 'eye');
   return m;
 };
 export async function human(dir, look = {}, make = (o) => new THREE.MeshStandardMaterial(o)) {
@@ -74,6 +88,15 @@ export async function human(dir, look = {}, make = (o) => new THREE.MeshStandard
       g.setAttribute('skinIndex', new THREE.BufferAttribute(get(Uint8Array, N * 4), 4));
       g.setAttribute('skinWeight', new THREE.BufferAttribute(get(Uint8Array, N * 4), 4, true));
       g.setIndex(new THREE.BufferAttribute(get(Uint16Array, p.i), 1));
+      if (p.in || p.name === 'skin')
+        g.setAttribute(
+          'aIn',
+          new THREE.BufferAttribute(
+            p.in ? Uint8Array.from(atob(p.in), (c) => c.charCodeAt(0)) : new Uint8Array(N),
+            1,
+            true,
+          ),
+        );
       const names = [];
       if (p.m.length) {
         g.morphTargetsRelative = true;
@@ -98,7 +121,7 @@ export async function human(dir, look = {}, make = (o) => new THREE.MeshStandard
           },
           p.name,
         ),
-        s = new THREE.SkinnedMesh(g, p.name === 'skin' ? flesh(mat) : mat);
+        s = new THREE.SkinnedMesh(g, p.in || p.name === 'skin' ? flesh(mat, p.name === 'skin') : mat);
       s.name = p.name;
       s.bind(sk, new THREE.Matrix4());
       s.castShadow = !/eyes|lashes|brows/.test(p.name);

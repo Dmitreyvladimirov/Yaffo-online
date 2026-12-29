@@ -17,19 +17,23 @@ export const U = {
   // four small lights of the spells: position and reach, colour
   uMP: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -99, 0, 1)) },
   uMC: { value: Array.from({ length: 4 }, () => new THREE.Color(0, 0, 0)) },
+  // the small shadow map of everything that moves, and the way into it (shade.js)
+  uDM: { value: null },
+  uDV: { value: new THREE.Matrix4() },
   uTop: { value: new THREE.Color() },
   uMid: { value: new THREE.Color() },
   uLow: { value: new THREE.Color() },
   uSunC: { value: new THREE.Color() },
 };
+const low = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) < 4; // the same rule as in main.js
 // Light that needs no shadow map: uHF stores, per metre of ground, how high the sun shadow of the buildings reaches (r),
 // how built-up the surroundings are (g) and what stands right on the spot, such as a tree or a parked car (b).
-const LIGHT = `uniform sampler2D uHF; uniform vec4 uHB; uniform float uIndoor; uniform vec3 uShade,uTop,uMid,uLow,uSunC; uniform sampler2D uLM; uniform vec4 uWave, uMP[4]; uniform vec3 uMC[4];
+const LIGHT = `uniform sampler2D uHF; uniform vec4 uHB; uniform float uIndoor; uniform vec3 uShade,uTop,uMid,uLow,uSunC; uniform sampler2D uLM; uniform highp sampler2DShadow uDM; uniform mat4 uDV; uniform vec4 uWave, uMP[4]; uniform vec3 uMC[4];
   float lampAt(vec2 w){ vec2 q=(w-uHB.xy)*uHB.zw; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return 0.; vec2 l=texture2D(uLM,q).rg; float out1=uWave.w*(1.-smoothstep(uWave.z-14.,uWave.z,distance(w,uWave.xy))); return min(max(l.r,l.g*(1.-out1)),1.8); }
   vec3 spellLight(vec3 p,vec3 n){ vec3 s=vec3(0.); ${skin.plain ? 'return s;' : ''} for(int i=0;i<4;i++){ vec3 d=uMP[i].xyz-p; float l=length(d), a=max(0.,1.-l/uMP[i].w); s+=uMC[i]*a*a*(.35+.65*max(dot(n,d/max(l,.01)),0.)); } return s; }
   
   vec2 cityLight(vec3 n){ vec3 p=cameraPosition+vFogW; vec2 q=(p.xz+n.xz*1.6-uHB.xy)*uHB.zw; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||uIndoor>.5) return vec2(1.);
-    vec4 h=texture2D(uHF,q); float sun=smoothstep(-.7,1.1,p.y-h.r), sky=1.-.62*clamp((h.g-p.y+.6)/9.,0.,1.); sky*=1.-.55*h.b*(1.-smoothstep(.2,2.6,p.y)); return vec2(sun,sky); }
+    vec4 h=texture2D(uHF,q); float sun=smoothstep(-.7,1.1,p.y-h.r); ${low ? '' : 'if(sun>.01){ vec3 dm=(uDV*vec4(p+n*.03,1.)).xyz; vec2 de=abs(dm.xy-.5); if(max(de.x,de.y)<.495){ float e=.6/1024.; float ds=(texture(uDM,dm+vec3(-e,-e,0.))+texture(uDM,dm+vec3(e,-e,0.))+texture(uDM,dm+vec3(-e,e,0.))+texture(uDM,dm+vec3(e,e,0.)))*.25; sun*=mix(ds,1.,smoothstep(.42,.495,max(de.x,de.y))); } }'} float sky=1.-.62*clamp((h.g-p.y+.6)/9.,0.,1.); sky*=1.-.55*h.b*(1.-smoothstep(.2,2.6,p.y)); return vec2(sun,sky); }
   vec3 skyAt(vec3 r){ float y=max(r.y,0.); vec3 c=mix(uLow,uMid,smoothstep(0.,.22,y)); return mix(c,uTop,smoothstep(.14,.75,y)); }`;
 const LFB = THREE.ShaderChunk.lights_fragment_begin.replace(
   'getDirectionalLightInfo( directionalLight, directLight );',

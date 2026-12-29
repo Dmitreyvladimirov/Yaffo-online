@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { MARKET_H } from './market.js';
 import { MOSQUE_H, MOSQUE_R } from './mosque.js';
+import { GESHER_H, GESHER_R } from './gesher.js';
 import { row } from './corner.js';
 import { BLVD_H } from './blvd.js';
 import { MID_H, MID_R } from './mid.js';
@@ -62,10 +63,10 @@ export const settle = (B, w) => {
     v[4] = 112;
     v[6] = [210, 6965, 342, 6981, 326, 7112, 195, 7096];
   }
-  for (const id in MOSQUE_R) if (g(+id)) g(+id)[6] = MOSQUE_R[id];
+  for (const [id, r] of Object.entries({ ...MOSQUE_R, ...GESHER_R })) if (g(+id)) g(+id)[6] = r;
   for (const id in MID_R) if (g(+id)) g(+id)[6] = MID_R[id];
   for (const [id, h] of [
-    ...Object.entries({ ...MID_H, ...MARKET_H, ...MOSQUE_H }).map((q) => [+q[0], q[1]]),
+    ...Object.entries({ ...MID_H, ...MARKET_H, ...MOSQUE_H, ...GESHER_H }).map((q) => [+q[0], q[1]]),
     [7636, 104],
     [7145, 145],
     [4817, 122],

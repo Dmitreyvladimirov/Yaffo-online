@@ -205,14 +205,22 @@ export class Cloak {
       { side: THREE.DoubleSide, roughness: 0.92, bumpMap: map, bumpScale: 1.1 },
       {
         key: 'cloak2',
-        uniforms: { uCloak: col, uWool: { value: map }, uHem: { value: hm } },
+        uniforms: {
+          uFwd: { value: (this.fwd = new V3(0, 0, 1)) },
+          uCloak: col,
+          uWool: { value: map },
+          uHem: { value: hm },
+        },
         vHead: 'attribute float aFold; varying float vFold; varying vec2 vC;',
-        vMain: 'vC=uv; vFold=aFold;',
-        fHead: 'varying float vFold; varying vec2 vC; uniform vec3 uCloak; uniform sampler2D uWool,uHem; float gSew;',
+        vMain:
+          'vC=uv; vFold=aFold; { vec4 q=projectionMatrix*(mvPosition+vec4(0.,0.,.012,0.)); gl_Position.z=q.z/q.w*gl_Position.w; } // the jacket may press into the cloth by a finger, never show through it\n',
+        fHead:
+          'varying float vFold; varying vec2 vC; uniform vec3 uCloak,uFwd; uniform sampler2D uWool,uHem; float gSew;',
         // outside: heavy wool, darker in the folds, with a sewn border; inside: copper satin
         color: `gSew=0.; { float w=texture2D(uWool,vC*vec2(26.,11.)).r; vec3 wo=uCloak*(.34+.34*w); float f=gl_FrontFacing?vFold:-vFold; float ao=clamp(1.+f*1.5,.38,1.22);
         if(gl_FrontFacing){ float e=min(vC.x,1.-vC.x)*2.9; vec2 q=vec2(vC.x*8.,(vC.y-.845)/.125); vec2 q2=vec2(vC.y*4.6,(e-.012)/.075); bool side=e<.09&&vC.y<.845; vec3 s=side?(q2.y>0.&&q2.y<1.?texture2D(uHem,q2).rgb:vec3(0.)):(q.y>0.&&q.y<1.?texture2D(uHem,q).rgb:vec3(0.)); float a=smoothstep(.18,.5,s.r)*step(.0,vC.y-.02); vec3 th=mix(vec3(.50,.32,.10),vec3(.62,.23,.05),s.g)*(.45+.75*s.b); wo=mix(wo,th,a); gSew=a; }
-        else wo=vec3(.20,.068,.028)*(.75+.5*w); diffuseColor.rgb=wo*ao; }`,
+        else { float sat=max(smoothstep(.76,.84,vC.y),smoothstep(-.45,.1,dot(normalize(vViewPosition),(viewMatrix*vec4(uFwd,0.)).xyz))); wo=mix(wo*.62,vec3(.20,.068,.028)*(.75+.5*w),sat); } // from behind, a fold that turns over shows wool, or it reads as an orange slit; the lining is for the front and the hem
+        diffuseColor.rgb=wo*ao; }`,
         emissive: `{ float nv=1.-abs(dot(normal,normalize(vViewPosition))); totalEmissiveRadiance+=diffuseColor.rgb*(.04+.5*nv*nv*nv+gSew*.25*uNight); }`,
       },
     );
@@ -354,9 +362,9 @@ export class Cloak {
           pl = Math.cos(u * FOLDS * Math.PI),
           e = Math.abs(u);
         const w = Math.max(0.17, this.sw),
-          rx = [0.098, w * 0.74, w + 0.052][j] + [0.0, 0.006, 0.016][j] * pl,
-          rz = [0.092, 0.118, 0.142][j] + [0.0, 0.006, 0.016][j] * pl,
-          y = [0.012, -0.022 - 0.012 * Math.abs(s), -0.075 - 0.05 * Math.abs(s) ** 3][j];
+          rx = [0.098, w * 0.78, w + 0.064][j] + [0.0, 0.006, 0.016][j] * pl,
+          rz = [0.092, 0.13, 0.156][j] + [0.0, 0.006, 0.016][j] * pl,
+          y = [0.012, -0.004 - 0.006 * Math.abs(s), -0.056 - 0.036 * Math.abs(s) ** 3][j];
         const x = s * rx,
           z = c * rz * (c > 0 ? 0.8 : 1) - [0.0, 0.012, 0.02][j],
           k = (j * NX + i) * 3;
@@ -382,7 +390,7 @@ export class Cloak {
     Y.addScaledVector(X, -Y.dot(X)).normalize();
     AZ.crossVectors(X, Y);
     (this.q ||= new THREE.Quaternion()).setFromRotationMatrix(MM.makeBasis(X, Y, AZ));
-    (this.fwd ||= new V3()).copy(AZ);
+    this.fwd.copy(AZ);
     if (!fly) {
       AZ.y = 0;
     }
@@ -410,7 +418,7 @@ export class Cloak {
     }
     // the air is carried along, or a run would hold the cloak flat out behind; the faster, the more
     const v = d.length() / Math.max(dt, 0.001),
-      keep = ride ? 0 : fly ? 2.1 : Math.min(v * 0.5, 1.9),
+      keep = ride ? 0 : fly ? 2.1 : Math.min(v * 0.4, 1.15),
       f = v > 0.01 ? 1 - keep / Math.max(v, keep) : 1,
       tx = d.x * f,
       ty = d.y * f,
@@ -502,7 +510,7 @@ export class Cloak {
         vz = (P[q + 2] - O[q + 2]) / h;
       const tb = 1 + 0.45 * Math.sin(t * 8.2 - j * 0.8 + i * 0.31) + 0.25 * Math.sin(t * 13.1 - j * 1.1 - i * 0.5),
         ax = wx * tb - vx,
-        ay = wy * tb - vy + sp * 0.12,
+        ay = wy * tb - vy + sp * 0.04,
         az = wz * tb - vz,
         dn = clamp((ax * R[q] + ay * R[q + 1] + az * R[q + 2]) * 5.2, -26, 26);
       O[q] = P[q];
@@ -556,7 +564,7 @@ export class Cloak {
     };
     bar(W.Pelvis, W.Spine2, 0.165, 0.16);
     for (const s of ['L_', 'R_']) {
-      bar(W[s + 'UpperArm'], W[s + 'Forearm'], 0.078, 0.066);
+      bar(W[s + 'UpperArm'], W[s + 'Forearm'], 0.092, 0.07);
       bar(W[s + 'Forearm'], W[s + 'Hand'], 0.062, 0.052);
       bar(W[s + 'Thigh'], W[s + 'Calf'], 0.115, 0.09);
       bar(W[s + 'Calf'], W[s + 'Foot'], 0.088, 0.075);

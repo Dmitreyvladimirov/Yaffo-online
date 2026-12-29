@@ -2,7 +2,7 @@
 // colours follow the pictures: Tatosian House at Jerusalem Boulevard 28, the fountain by the Gesher theatre,
 //  the corner house with a turret (panoramio 31, 32) and Hizbon House (PikiWiki 51494, 51496).
 import * as THREE from 'three';
-import { split } from './detail.js';
+import { split, slim } from './detail.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std } from './env.js';
 import { REAL, corner } from './corner.js';
@@ -65,7 +65,7 @@ export class House {
     this.g.push(g.applyMatrix4(this.F));
   }
   box(x, y, z, a, b, c, col) {
-    this.push(new THREE.BoxGeometry(a, b, c).translate(x, y, z), col);
+    this.push(slim(a, b, c).translate(x, y, z), col);
   }
   flat(pts, x, y, z, d, col) {
     this.push(new THREE.ExtrudeGeometry(shape(pts), { depth: d, bevelEnabled: false }).translate(x, y, z), col);

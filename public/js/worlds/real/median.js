@@ -1,6 +1,7 @@
 // The walk between the tracks of Jerusalem Boulevard as photographs of April 2026 show it: hedges behind three steel rails, the cobbled strip with
 // benches and palms beside the cycle path, parked bicycles, and the tram stops with their railings, dark roofs and yellow warnings on the floor.
 // bx = metres from the middle line, positive to the east; the cycle path's own middle comes from the aerial photograph (w.bike).
+import { prop } from '../../props.js';
 import * as THREE from 'three';
 import { mergeGeometries as M } from 'three/addons/utils/BufferGeometryUtils.js';
 import { std, canvasTex } from '../../env.js';
@@ -52,7 +53,7 @@ export function beds(scene, bars, posts, bush, low) {
     m = steel(),
     L = bars.filter((b) => b[1] < Y + 0.3),
     P = posts;
-  inst(
+  prop(
     scene,
     M([0.56, 0.36, 0.2].map((y, i) => box(0, y, 0, i ? 0.035 : 0.07, i ? 0.035 : 0.045, 1, STEEL))),
     m,
@@ -60,7 +61,7 @@ export function beds(scene, bars, posts, bush, low) {
     true,
     150,
   );
-  inst(
+  prop(
     scene,
     box(0, 0.28, 0, 0.06, 0.56, 0.06, STEEL),
     m,
@@ -143,7 +144,7 @@ export function beds(scene, bars, posts, bush, low) {
       ['#c9dba0', '#b4cf8c', '#dbe3a4', '#a9c48a'][(r() * 4) | 0],
     ]);
   }
-  B.forEach((b, i) => inst(scene, mk(low ? 70 : 190, i ? 0.3 : 0.36), leaf, b, !low, low ? 60 : 105));
+  B.forEach((b, i) => prop(scene, mk(low ? 70 : 190, i ? 0.3 : 0.36), leaf, b, !low, low ? 60 : 105));
 }
 
 const bike = (c, bask) => {
@@ -426,7 +427,7 @@ export function median(scene, w, G, low, met) {
       G.block(x, y, RY, 0.3, 0.95, 0, 0.8);
     }
   });
-  inst(
+  prop(
     scene,
     M([box(0, 0.5, 0, 0.06, 1, 0.06, '#8c979c'), box(0, 0.012, 0, 0.14, 0.024, 0.14, '#6f7a7f')]),
     m,
@@ -434,7 +435,7 @@ export function median(scene, w, G, low, met) {
     true,
     130,
   );
-  inst(
+  prop(
     scene,
     M([
       box(0, 1.0, 0, 0.075, 0.05, 1, '#8c979c'),
@@ -446,10 +447,10 @@ export function median(scene, w, G, low, met) {
     true,
     170,
   );
-  inst(scene, bench, met, bl, true, 110);
-  inst(scene, bin, met, bn, true, 110);
+  prop(scene, bench, met, bl, true, 110);
+  prop(scene, bin, met, bn, true, 110);
   ['#24407e', '#c9cccc', '#2f8f87', '#222426'].forEach((c, i) =>
-    inst(scene, bike(c, i % 2 === 0), met, bk[i], true, low ? 45 : 85),
+    prop(scene, bike(c, i % 2 === 0), met, bk[i], true, low ? 45 : 85),
   );
   // roof: a thin dark wing on two round posts, glass with a dotted pattern, a steel cabinet with the map
   const wing = [],
@@ -492,8 +493,8 @@ export function median(scene, w, G, low, met) {
     box(0.42, 2.13, -1.56, 0.05, 0.05, 1.9, STEEL),
     box(0.42, 0.12, -1.56, 0.05, 0.05, 1.9, STEEL),
   ]);
-  inst(scene, shell, met, hut, true, 220);
-  inst(
+  prop(scene, shell, met, hut, true, 220);
+  prop(
     scene,
     new THREE.PlaneGeometry(1.85, 1.95).rotateY(Math.PI / 2).translate(0.42, 1.12, -1.56),
     std({
@@ -551,7 +552,7 @@ export function median(scene, w, G, low, met) {
       g.restore();
     }),
   );
-  inst(
+  prop(
     scene,
     M([
       cyl(0, 0, -1.02, 0.085, 2.62, DARK, 0.085, 16),
@@ -598,7 +599,7 @@ export function median(scene, w, G, low, met) {
     g.fillText('זהירות', 256, 120);
     g.fillText('הולכי רגל', 256, 262, 470);
   });
-  inst(
+  prop(
     scene,
     new THREE.PlaneGeometry(1.5, 1.15).rotateX(-Math.PI / 2).translate(0, 0.012, 0),
     std(
@@ -663,7 +664,7 @@ export function median(scene, w, G, low, met) {
     g.lineTo(40, 264);
     g.fill();
   });
-  inst(
+  prop(
     scene,
     M([
       ...[-1.1, 1.1].map((x) => box(x, 0.5, 0, 0.06, 1, 0.06, '#8c979c')),
@@ -678,7 +679,7 @@ export function median(scene, w, G, low, met) {
     130,
   );
   for (const s of [0, Math.PI])
-    inst(
+    prop(
       scene,
       new THREE.PlaneGeometry(0.5, 0.62).translate(0, 0.78, 0.045).rotateY(s),
       std({ map: sg, roughness: 0.5 }),
