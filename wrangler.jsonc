@@ -1,0 +1,8 @@
+{
+  // Cloudflare serves the folder public/ as static files; there is no server code
+  "name": "yaffo-online",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "workers_dev": true,
+  "preview_urls": false
+}
