@@ -9,6 +9,18 @@
     ru = localStorage.getItem('jaffa-ui') === 'ru';
   } catch {}
   const plain = (window.LOOK || (/real/.test(location.hash) ? 'real' : 'magic')) === 'real';
+  // the page is written for the magical look: until the ordinary one has put in its own words, only its name is shown
+  if (plain) {
+    document.head.append(
+      Object.assign(document.createElement('style'), {
+        textContent:
+          '.await-real body:not(.world-real) :is(#lead,#keys){visibility:hidden}.await-real body:not(.world-real) #go{color:transparent}' +
+          (ru ? '.await-real body:not(.world-real) #h1{visibility:hidden}' : ''),
+      }),
+    );
+    document.documentElement.classList.add('await-real');
+    if (!ru) document.title = document.getElementById('h1').textContent = 'Jaffa, Jerusalem Boulevard';
+  }
   const SAY = plain
     ? [
         [
