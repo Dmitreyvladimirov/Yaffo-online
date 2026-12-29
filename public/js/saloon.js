@@ -444,8 +444,9 @@ export class Saloon {
         [signGeo(k), sm, false],
       ]) {
         const o = new THREE.InstancedMesh(geo, mat, n);
-        o.castShadow = o.receiveShadow = sh;
-        o.frustumCulled = false;
+        o.castShadow = false;
+        o.receiveShadow = sh;
+        /* the hull casts the shadow of the whole tram */ o.frustumCulled = false;
         o.visible = false;
         if (mat === gm) o.renderOrder = 3;
         scene.add(o);

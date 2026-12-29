@@ -169,7 +169,7 @@ export class Wonder {
       const m = new THREE.InstancedMesh(owl(f), om(f ? 1 : 0), n);
       for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color(FEATHER[i % 5]));
       m.frustumCulled = false;
-      m.castShadow = true;
+      m.castShadow = !f;
       scene.add(m);
       return m;
     };
@@ -190,6 +190,7 @@ export class Wonder {
       this.o.updateMatrix();
       this.per.setMatrixAt(i, this.o.matrix);
     });
+    thin(this.per, 90);
     this.fl = Array.from({ length: low ? 6 : 14 }, (_, i) => {
       const c = R[i % R.length];
       return {

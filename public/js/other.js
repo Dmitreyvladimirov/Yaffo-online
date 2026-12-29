@@ -1,6 +1,7 @@
 // Files that only the other look needs, by the look the player is in: fetched quietly near the strange lantern (made by build/test/net.mjs).
 export const OTHER = {
   magic: [
+    'data/thin/real.json',
     'js/worlds/real.js',
     'js/worlds/real/passers.js',
     'js/worlds/real/cars.js',
@@ -57,6 +58,7 @@ export const OTHER = {
     'img/real/player.webp',
   ],
   real: [
+    'data/thin/magic.json',
     'js/worlds/magic.js',
     'js/magic.js',
     'js/wonder.js',

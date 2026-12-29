@@ -7,7 +7,7 @@ import { lanternGeo, brass, flame, WIZHAT as HAT } from './hero.js';
 import { dressed } from './folk.js';
 const SELL = ['thobe', 'dati', 'haredit', 'sous', 'elder'];
 import { plate } from './landmarks.js';
-import { rng } from './city.js';
+import { rng, behind } from './city.js';
 
 export const SPELLS = [
   { id: 'light', c: '#ffb14d' },
@@ -949,29 +949,27 @@ export class Magic {
     this.cool -= dt;
     this.quest.update(t);
     // moths circle, and lunge at the lantern of the player when it comes close
+    let seen = 0;
     this.moths.forEach((m, i) => {
       const o = this.mo;
-      if (m.hp <= 0) {
-        o.position.set(0, -90, 0);
-        o.scale.setScalar(0);
-      } else {
-        m.ph += dt * (0.75 + 0.1 * (m.i % 3));
-        const R = m.r * (1 + 0.3 * Math.sin(t * 0.9 + m.i * 2)),
-          d = Math.hypot(this.pos.x - m.c.x, this.pos.z - m.c.z),
-          k = d < 14 && !m.P.t.top ? 0.3 : 0;
-        this.w.set(m.c.x + Math.cos(m.ph) * R, m.y + Math.sin(t * 1.6 + m.i * 1.7) * 1.1, m.c.z + Math.sin(m.ph) * R);
-        this.w.lerp(hero.lan.position, k * (0.5 + 0.5 * Math.sin(t * 0.7 + m.i * 2.1)));
-        this.u.copy(this.w).sub(m.p);
-        m.p.lerp(this.w, 1 - Math.exp(-dt * 3));
-        m.a = Math.atan2(this.u.x, this.u.z);
-        o.position.copy(m.p);
-        o.scale.setScalar(1.75);
-        o.rotation.set(-0.25, m.a, Math.sin(t * 2 + m.i) * 0.25);
-      }
+      if (m.hp <= 0) return;
+      m.ph += dt * (0.75 + 0.1 * (m.i % 3));
+      const R = m.r * (1 + 0.3 * Math.sin(t * 0.9 + m.i * 2)),
+        d = Math.hypot(this.pos.x - m.c.x, this.pos.z - m.c.z),
+        k = d < 14 && !m.P.t.top ? 0.3 : 0;
+      this.w.set(m.c.x + Math.cos(m.ph) * R, m.y + Math.sin(t * 1.6 + m.i * 1.7) * 1.1, m.c.z + Math.sin(m.ph) * R);
+      this.w.lerp(hero.lan.position, k * (0.5 + 0.5 * Math.sin(t * 0.7 + m.i * 2.1)));
+      this.u.copy(this.w).sub(m.p);
+      m.p.lerp(this.w, 1 - Math.exp(-dt * 3));
+      m.a = Math.atan2(this.u.x, this.u.z);
+      o.position.copy(m.p);
+      o.scale.setScalar(1.75);
+      o.rotation.set(-0.25, m.a, Math.sin(t * 2 + m.i) * 0.25);
+      if (Math.hypot(m.p.x - this.pos.x, m.p.z - this.pos.z) > 150 || behind(m.p.x, m.p.z, this.pos, 25)) return;
       o.updateMatrix();
-      this.moth.setMatrixAt(i, o.matrix);
+      this.moth.setMatrixAt(seen++, o.matrix);
     });
-    this.moth.count = this.moths.length;
+    this.moth.count = seen;
     this.moth.instanceMatrix.needsUpdate = true;
     // reveal: a ring of light runs outwards
     if (this.pulse) {

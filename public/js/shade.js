@@ -99,13 +99,26 @@ export class Shade {
       oy = m[13] % q;
     c.projectionMatrix.elements[12] = -ox / R;
     c.projectionMatrix.elements[13] = -oy / R;
-    const L = this.set.children;
-    L.length = 0;
+    const L = this.set.children,
+      hid = [];
+    L.length = 0; // further off the body alone makes the shadow, not every piece of clothing
     for (const o of this.moving) {
       if (!o.visible || !o.parent) continue;
       if (!o.isInstancedMesh) {
         const e = o.matrixWorld.elements;
-        if (Math.hypot(e[12] - p.x, e[14] - p.z) > R + 22) continue;
+        const far = Math.hypot(e[12] - p.x, e[14] - p.z);
+        if (far > R + 22) continue;
+        o.traverse((m) => {
+          if (
+            m !== o &&
+            m.isMesh &&
+            m.visible &&
+            ((far > 14 && o.isSkinnedMesh) || (!m.userData.dyn && !m.castShadow))
+          ) {
+            m.visible = false;
+            hid.push(m);
+          }
+        });
       }
       L.push(o);
     }
@@ -117,6 +130,7 @@ export class Shade {
     this.r.shadowMap.needsUpdate = false;
     this.r.setRenderTarget(this.rt);
     this.r.render(this.set, c);
+    for (const m of hid) m.visible = true;
     this.r.setRenderTarget(null);
     this.r.shadowMap.needsUpdate = auto;
   }
