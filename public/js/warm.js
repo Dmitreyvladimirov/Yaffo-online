@@ -93,9 +93,62 @@ export class Warm {
       (this.first ||= []).push(this.build(B).then(() => step?.((n += B.length) / N)));
       await wait(0);
     }
-    await Promise.all(this.first);
+    await Promise.all([...this.first, this.pictures(A)]);
     this.rest = [...rest.values()];
     this.left = this.rest.length;
+  }
+  // The browser unpacks a picture when it is sent to the graphics card, one after another, and everything waits. Here they are unpacked
+  // aside, several at once, sent, and let go; the texture keeps its small packed original.
+  async pictures(list) {
+    const ua = navigator.userAgent,
+      sf = /^((?!chrome|android).)*safari/i.test(ua) ? +(/Version\/(\d+)/.exec(ua)?.[1] || 0) : 99;
+    if (!window.createImageBitmap || sf < 17) return; // older Safari ignores the options
+    const T = new Set(),
+      P = this.r.properties,
+      take = (t) => {
+        if (
+          t?.isTexture &&
+          t.image instanceof HTMLImageElement &&
+          t.version &&
+          t.image.complete &&
+          t.image.naturalWidth &&
+          P.get(t).__version !== t.version
+        )
+          T.add(t);
+      };
+    for (const o of list)
+      for (const m of [].concat(o.material)) {
+        for (const u of Object.values(P.get(m).uniforms || {})) for (const v of [].concat(u?.value)) take(v);
+        for (const v of Object.values(m)) take(v);
+      }
+    const Q = [...T];
+    const one = async () => {
+      for (let t; (t = Q.shift());)
+        try {
+          const im = t.image,
+            f = t.flipY,
+            b = await createImageBitmap(await (await fetch(im.src, { cache: 'force-cache' })).blob(), {
+              imageOrientation: f ? 'flipY' : 'none',
+              premultiplyAlpha: t.premultiplyAlpha ? 'premultiply' : 'none',
+              colorSpaceConversion: 'none',
+            });
+          if (t.image === im && t.flipY === f && P.get(t).__version !== t.version) {
+            t.source.data = b;
+            t.flipY = false;
+            try {
+              this.r.initTexture(t);
+            } finally {
+              t.source.data = im;
+              t.flipY = f;
+            }
+          }
+          b.close();
+          await wait(0);
+        } catch (e) {
+          console.warn('picture', e);
+        }
+    };
+    await Promise.all([one(), one(), one(), one()]);
   }
   // nearest things first, a few programs at a time
   async finish(pos) {

@@ -138,12 +138,18 @@ export class Streets {
       'דוד רזיאל',
     ]);
     // crossings of two differently named streets
+    for (const s of S) {
+      s.x0 = Math.min(s.ax, s.bx) - 3;
+      s.x1 = Math.max(s.ax, s.bx) + 3;
+      s.z0 = Math.min(s.az, s.bz) - 3;
+      s.z1 = Math.max(s.az, s.bz) + 3;
+    } // a common crossing lies in the boxes of both
     const X = [];
     for (let i = 0; i < S.length; i++)
       for (let j = i + 1; j < S.length; j++) {
         const a = S[i],
           b = S[j];
-        if (a.he === b.he) continue;
+        if (a.he === b.he || a.x0 > b.x1 || b.x0 > a.x1 || a.z0 > b.z1 || b.z0 > a.z1) continue;
         for (const [x, z] of [
           [a.ax, a.az],
           [a.bx, a.bz],
@@ -278,8 +284,11 @@ export class Streets {
       for (const s of [q.a, q.b]) {
         let b = null;
         for (const e of edges) {
-          const d = Math.hypot(e.x - q.x, e.z - q.z);
-          if (e.low || e.L < 4 || d > 26 + e.L / 2) continue;
+          if (e.low || e.L < 4) continue;
+          const ex = e.x - q.x,
+            ez = e.z - q.z,
+            er = 26 + e.L / 2;
+          if (ex * ex + ez * ez > er * er) continue;
           const dx = s.bx - s.ax,
             dz = s.bz - s.az,
             L = Math.hypot(dx, dz) || 1;

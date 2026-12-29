@@ -9,7 +9,7 @@ import { StreetSound } from '../radio/street.js';
 import { Square, plant } from './square.js';
 import * as THREE from 'three';
 import { Env, U } from './env.js';
-import { buildCity, INSIDE, cull } from './city.js';
+import { buildCity, INSIDE, cull, pack } from './city.js';
 import { openShops } from './shopfront.js';
 import { Person, Crowd, loadPeople } from './people.js';
 import { makeHero } from './walker/walker.js';
@@ -2208,7 +2208,10 @@ async function boot() {
     camera(0);
   }
   frame(performance.now());
-  warm.finish(pos).then(() => faces.load());
+  warm.finish(pos).then(() => {
+    pack();
+    faces.load();
+  });
   bar(1);
   $('go').disabled = false;
   $('go').textContent = T.walk;
@@ -2293,6 +2296,7 @@ async function boot() {
   }
   if (test)
     window.game = {
+      pack,
       book,
       keepers,
       faces,

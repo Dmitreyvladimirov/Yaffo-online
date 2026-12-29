@@ -14,7 +14,7 @@ import { MID, MIDS } from './mid.js';
 import { MARKET, MARKETS } from './market.js';
 import { MOSQUE, MOSQUES } from './mosque.js';
 import { GESHER, GESHERS } from './gesher.js';
-import { split, slim } from './detail.js';
+import { split, slim, Bag } from './detail.js';
 
 export const REAL = {
   ...NOGA,
@@ -41,7 +41,7 @@ const hash = (n) => {
 
 export class Front {
   constructor(r, G) {
-    this.g = [];
+    this.g = new Bag();
     this.gs = [];
     this.gt = [];
     this.stone = 0;
@@ -75,6 +75,7 @@ export class Front {
     return L;
   }
   add(g, col) {
+    if (!this.stone) return void this.g.push(g, col);
     g = g.index ? g.toNonIndexed() : g;
     if (this.stone) g.computeVertexNormals();
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
@@ -83,14 +84,14 @@ export class Front {
       a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    (this.stone === 2 ? this.gt : this.stone ? this.gs : this.g).push(g);
+    (this.stone === 2 ? this.gt : this.gs).push(g);
   }
   put(g, col) {
     this.add(g.applyMatrix4(this.F), col);
   }
   box(x, y, z, w, h, d, col, solid) {
     if (solid) this.G.part(new THREE.BoxGeometry(w, h, d).translate(x, y, z), this.F);
-    this.put(slim(w, h, d).translate(x, y, z), col);
+    this.stone ? this.put(slim(w, h, d).translate(x, y, z), col) : this.g.box(this.F, x, y, z, w, h, d, col);
   }
   // glass: kind 0 room behind a window, 1 shop, 2 no light; every pane remembers its own corner and number
   pane(x, y, w, h, z, kind = 0) {
@@ -1081,7 +1082,7 @@ ${SHOP_GLSL}`,
       q.castShadow = q.receiveShadow = true;
       scene.add(q);
     }
-    const o = split(scene, mergeGeometries(h.g), wall, 'real' + id);
+    const o = split(scene, h.g.geometry(), wall, 'real' + id);
     if (h.gl.length) {
       const p = new THREE.Mesh(mergeGeometries(h.gl), glass);
       p.receiveShadow = true;
